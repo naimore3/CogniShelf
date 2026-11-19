@@ -23,6 +23,12 @@ FILES = (
     "examples/jsm/controls/OrbitControls.js",   # importmap 的 "three/addons/"
     "examples/jsm/objects/Reflector.js",
     "examples/jsm/utils/BufferGeometryUtils.js",
+    "examples/jsm/loaders/GLTFLoader.js",       # 加载主页 R1.glb
+    "examples/jsm/loaders/DRACOLoader.js",
+    # Draco 解码器（DRACOLoader.setDecoderPath 指到该目录）
+    "examples/jsm/libs/draco/gltf/draco_decoder.js",
+    "examples/jsm/libs/draco/gltf/draco_decoder.wasm",
+    "examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js",
 )
 
 VENDOR_SUBDIR = Path("javascripts") / "vendor" / "three"

@@ -66,7 +66,8 @@ hide:
 <script type="importmap">
 {
   "imports": {
-    "three": "./javascripts/vendor/three/build/three.module.js"
+    "three": "./javascripts/vendor/three/build/three.module.js",
+    "three/addons/": "./javascripts/vendor/three/examples/jsm/"
   }
 }
 </script>

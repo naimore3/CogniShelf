@@ -14,7 +14,7 @@ from pathlib import Path
 from mkdocs.exceptions import PluginError
 
 # 需要注入的顶层目录（相对 frontend/ 与相对 site/ 的目标同名）
-DIRS = ("javascripts", "stylesheets")
+DIRS = ("javascripts", "stylesheets", "models")
 
 
 def _copy_tree(src: Path, dst: Path) -> int:

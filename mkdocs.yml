@@ -43,6 +43,7 @@ theme:
   features: 
     - navigation.instant
     - navigation.tabs
+    - navigation.tabs.sticky # 固定导航栏与标签栏，滚动时不收起
     # - navigation.expand
     - navigation.path
     - navigation.top

@@ -1,4 +1,4 @@
-/* 主页布局：左侧 sticky 画布 + 右侧可滚动文案 */
+/* 主页布局：左侧固定画布 + 右侧可滚动文案 */
 
 /* 去掉 Material 的居中限宽，让画布贴到视口边缘 */
 body:has(.nmd-home) .md-grid {
@@ -27,10 +27,15 @@ body:has(.nmd-home) .md-content__inner > h1 {
   align-items: start;
 }
 
-/* 画布钉在视口顶部；父级高度由右列文案撑开 */
+/* 画布钉在视口左侧、占满整屏；导航栏叠在其上方。
+   注意不能用 sticky：sticky 元素要等自身自然位置（导航栏下方）滚过视口顶才钉住，
+   前面一段滚动距离里会随导航栏收起一起移动；fixed 则从加载起就纹丝不动。 */
 .nmd-scene-column {
-  position: sticky;
+  position: fixed;
   top: 0;
+  bottom: 0;
+  left: 0;
+  width: 65%;
   height: 100vh;
 }
 
@@ -41,6 +46,7 @@ body:has(.nmd-home) .md-content__inner > h1 {
 }
 
 .nmd-story {
+  grid-column: 2; /* 画布列 fixed 出流后，显式把文案列放回第二列 */
   padding: 0 4rem;
 }
 

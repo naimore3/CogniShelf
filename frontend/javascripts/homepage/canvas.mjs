@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { createRenderer } from "./scene/renderer.mjs";
 import { createCamera } from "./scene/camera.mjs";
 import { createObjects } from "./scene/objects.mjs";
+import { loadR1Model } from "./scene/R1/model.mjs";
 import { applyTheme, watchTheme } from "./scene/theme.mjs";
 import { startRenderLoop } from "./render-loop.mjs";
 
@@ -18,6 +19,13 @@ const objects = createObjects();
 
 scene.add(objects.group);
 
-applyTheme(renderer, objects);
-watchTheme(renderer, objects);
+loadR1Model()
+  .then((model) => {
+    objects.model = model;
+    objects.group.add(model);
+  })
+  .catch((err) => console.error("[homepage] R1.glb 加载失败：", err));
+
+applyTheme(renderer);
+watchTheme(renderer);
 startRenderLoop(renderer, scene, camera, objects);
