@@ -1,12 +1,11 @@
 /* 主页布局：左侧固定画布 + 右侧可滚动文案 */
 
-/* 去掉 Material 的居中限宽，让画布贴到视口边缘 */
-body:has(.nmd-home) .md-grid {
-  max-width: none;
-}
-
-/* 抹掉正文区自带的上下留白 */
+/* 去掉 Material 的居中限宽，让画布贴到视口边缘。
+   注意不能直接命中 .md-grid：它同时是 header/tabs 导航栏和 footer 的内层容器，
+   会把主页导航栏内容拉伸为全宽，与其他页面不一致。
+   正文区的限宽容器是 .md-main__inner（md-main 独有，不参与导航栏），用它来精准解除限宽 */
 body:has(.nmd-home) .md-main__inner {
+  max-width: none;
   margin-top: 0;
 }
 

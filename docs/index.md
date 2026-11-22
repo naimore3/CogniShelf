@@ -63,15 +63,5 @@ hide:
   </div>
 </div>
 
-<script type="importmap">
-{
-  "imports": {
-    "three": "./javascripts/vendor/three/build/three.module.js",
-    "three/addons/": "./javascripts/vendor/three/examples/jsm/"
-  }
-}
-</script>
-
-<script type="module">
-  import "./javascripts/homepage/canvas.mjs";
-</script>
+<!-- 主页 3D 画布不再由内联脚本加载：navigation.instant 换页不执行内联 <script>，
+     由 javascripts/homepage-lifecycle.js 订阅 document$ 统一初始化/销毁（见 mkdocs.yml extra_javascript）。 -->

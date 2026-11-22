@@ -1,3 +1,9 @@
+/* 始终为滚动条预留槽位，避免内容长短不同的页面之间出现
+   「有/无垂直滚动条」导致的居中布局水平偏移（导航栏与正文整体跳 ~7.5px） */
+html {
+  scrollbar-gutter: stable;
+}
+
 :root {
   --md-text-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
                   "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
