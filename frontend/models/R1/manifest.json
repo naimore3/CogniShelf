@@ -1,0 +1,249 @@
+{
+  "schema": "baked-room/1",
+  "version": "1.0.0",
+  "asset": "R1",
+  "builtAt": "2026-12-02 07:04:21",
+  "compression": "draco",
+  "glb": "R1.glb",
+  "scene": {
+    "position": [
+      21.93039321899414,
+      15.274402618408203,
+      25.465290069580078
+    ],
+    "target": [
+      0.06085014343261719,
+      -0.6774930953979492,
+      -0.2635765075683594
+    ],
+    "up": [
+      -0.2766362428665161,
+      0.9041857719421387,
+      -0.3254542648792267
+    ],
+    "fov": 29.148432396077478,
+    "near": 0.017370173707604408,
+    "far": 868.5087280273438,
+    "width": 360,
+    "height": 260,
+    "lens": 50,
+    "sensorFit": "AUTO",
+    "engine": "CYCLES",
+    "viewTransform": "Filmic",
+    "look": "Medium High Contrast",
+    "exposure": 0,
+    "gamma": 1,
+    "samples": 160,
+    "filmTransparent": false,
+    "sourceBlend": "F:\\Projects\\Rooms\\assets\\blender\\Room1\\Room1.blend",
+    "camera": "AB_CAM",
+    "autoCamera": true
+  },
+  "render": {
+    "outputColorSpace": "srgb",
+    "toneMapping": "NoToneMapping",
+    "toneMapped": false,
+    "transparent": false,
+    "note": "光照已烘进贴图，不要加灯、不要开 tone mapping、不要开 shadow"
+  },
+  "stats": {
+    "groups": 19,
+    "meshes": 19,
+    "triangles": 137180,
+    "texturePx": 27787264,
+    "textureBytes": 2385884,
+    "vramMB": 141.3,
+    "glbBytes": 564928,
+    "totalBytes": 2950812
+  },
+  "mobile": {
+    "maxEdge": 1024,
+    "texturePx": 18350080,
+    "vramMB": 93.3,
+    "note": "实测画质代价 mean +0.03（噪声级）；显存 141→93 MB。createRoom({ maxEdge: 1024 })"
+  },
+  "bake": {
+    "samples": 96,
+    "margin": 2,
+    "bounces": 10,
+    "viewTransform": "Filmic",
+    "look": "Medium High Contrast",
+    "encoder": "webp q88 method=6",
+    "source": "uv_bake/phase2b_20261126",
+    "blender": "5.2.1 LTS",
+    "note": "margin 2 是实测结论：UV 岛间距中位数仅 6px，≥4 会糊邻岛"
+  },
+  "groups": [
+    {
+      "gid": "G1_S01",
+      "name": "Foundation_Blockout_plus2",
+      "texture": "BAKE_G1_S01.webp",
+      "w": 1024,
+      "h": 1024,
+      "bytes": 71690,
+      "triangles": 4400
+    },
+    {
+      "gid": "G1_S02",
+      "name": "Eave_Blockout",
+      "texture": "BAKE_G1_S02.webp",
+      "w": 1024,
+      "h": 1024,
+      "bytes": 47912,
+      "triangles": 3216
+    },
+    {
+      "gid": "G1_S03",
+      "name": "Computer_Desk",
+      "texture": "BAKE_G1_S03.webp",
+      "w": 512,
+      "h": 512,
+      "bytes": 29110,
+      "triangles": 452
+    },
+    {
+      "gid": "G1_S04",
+      "name": "Stone_Stylized_plus1",
+      "texture": "BAKE_G1_S04.webp",
+      "w": 1024,
+      "h": 1024,
+      "bytes": 110014,
+      "triangles": 3900
+    },
+    {
+      "gid": "G1_S05",
+      "name": "Grass_Stylized",
+      "texture": "BAKE_G1_S05.webp",
+      "w": 2048,
+      "h": 2048,
+      "bytes": 280300,
+      "triangles": 12684
+    },
+    {
+      "gid": "G2_S01",
+      "name": "Nightstand_plus2",
+      "texture": "BAKE_G2_S01.webp",
+      "w": 1024,
+      "h": 1024,
+      "bytes": 94434,
+      "triangles": 11470
+    },
+    {
+      "gid": "G2_S02",
+      "name": "PC_Case_plus4",
+      "texture": "BAKE_G2_S02.webp",
+      "w": 2048,
+      "h": 2048,
+      "bytes": 231454,
+      "triangles": 15402
+    },
+    {
+      "gid": "G2_S03",
+      "name": "Monitor_Stand_plus2",
+      "texture": "BAKE_G2_S03.webp",
+      "w": 1024,
+      "h": 1024,
+      "bytes": 118776,
+      "triangles": 10588
+    },
+    {
+      "gid": "G2_S04",
+      "name": "Headphone_Stand_plus4",
+      "texture": "BAKE_G2_S04.webp",
+      "w": 2048,
+      "h": 2048,
+      "bytes": 343766,
+      "triangles": 7648
+    },
+    {
+      "gid": "G2_S05",
+      "name": "Water_Cup_plus7",
+      "texture": "BAKE_G2_S05.webp",
+      "w": 1024,
+      "h": 1024,
+      "bytes": 130426,
+      "triangles": 9390
+    },
+    {
+      "gid": "G3_S01",
+      "name": "Books",
+      "texture": "BAKE_G3_S01.webp",
+      "w": 512,
+      "h": 512,
+      "bytes": 20194,
+      "triangles": 544
+    },
+    {
+      "gid": "G3_S02",
+      "name": "Cardboard_Boxes",
+      "texture": "BAKE_G3_S02.webp",
+      "w": 1024,
+      "h": 1024,
+      "bytes": 99552,
+      "triangles": 1476
+    },
+    {
+      "gid": "G3_S03",
+      "name": "Picture_Frames",
+      "texture": "BAKE_G3_S03.webp",
+      "w": 1024,
+      "h": 1024,
+      "bytes": 140214,
+      "triangles": 3728
+    },
+    {
+      "gid": "G3_S04",
+      "name": "Pikachu",
+      "texture": "BAKE_G3_S04.webp",
+      "w": 1024,
+      "h": 1024,
+      "bytes": 127556,
+      "triangles": 1584
+    },
+    {
+      "gid": "G3_S05",
+      "name": "String_Lights",
+      "texture": "BAKE_G3_S05.webp",
+      "w": 1024,
+      "h": 1024,
+      "bytes": 81786,
+      "triangles": 2058
+    },
+    {
+      "gid": "G4_S01",
+      "name": "Flower_Basket",
+      "texture": "BAKE_G4_S01.webp",
+      "w": 1024,
+      "h": 1024,
+      "bytes": 130084,
+      "triangles": 2344
+    },
+    {
+      "gid": "G4_S02",
+      "name": "Welcome_Lettering",
+      "texture": "BAKE_G4_S02.webp",
+      "w": 1024,
+      "h": 1024,
+      "bytes": 91298,
+      "triangles": 30644
+    },
+    {
+      "gid": "G4_S03",
+      "name": "Hanging_Plant",
+      "texture": "BAKE_G4_S03.webp",
+      "w": 1024,
+      "h": 1024,
+      "bytes": 159146,
+      "triangles": 10476
+    },
+    {
+      "gid": "G4_S04",
+      "name": "Slippers",
+      "texture": "BAKE_G4_S04.webp",
+      "w": 1024,
+      "h": 1024,
+      "bytes": 78172,
+      "triangles": 5176
+    }
+  ]
+}
