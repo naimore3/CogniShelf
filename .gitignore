@@ -20,3 +20,5 @@ __pycache__/
 
 # Workspace
 .code-workspace
+# Agent 工具元数据
+.codebuddy/
