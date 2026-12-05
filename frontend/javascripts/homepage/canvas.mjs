@@ -24,12 +24,16 @@ function ensureState() {
   scene.add(objects.group);
   state = { scene, camera, objects, elapsed: 0, failed: false };
   loadR1Model()
-    .then((model) => {
+    .then(({ model, room }) => {
       state.objects.model = model;
+      state.room = room;
       state.objects.group.add(model);
+      // 验收用（见交付包 CODEBUDDY-PROMPT.md 第六节）：控制台执行
+      //   __ROOM__.validate() / __ROOM__.stats / __RENDERER__.info.render.calls
+      window.__ROOM__ = room;
     })
     .catch((err) => {
-      console.error("[homepage] R1.glb 加载失败：", err);
+      console.error("[homepage] R1 房间加载失败：", err);
       state.failed = true;
     });
   return state;
@@ -45,6 +49,7 @@ export function initCanvas(canvas) {
 
   const column = canvas.closest(".nmd-scene-column");
   const { renderer, dispose: disposeRenderer } = createRenderer(canvas, column);
+  window.__RENDERER__ = renderer; // 验收用（drawCalls 等）
   applyTheme(renderer);
   const themeObserver = watchTheme(renderer);
 
