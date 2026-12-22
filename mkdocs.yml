@@ -352,6 +352,7 @@ markdown_extensions:
 
 extra_javascript:
   - javascripts/homepage/homepage-lifecycle.js # 主页 3D 画布生命周期（instant navigation 下按需绑定/停机）
+  - javascripts/homepage/gallery.js # 主页图片自动轮播（家乡、日常两节共用，instant navigation 下随 document$ 装配）
   - javascripts/mermaid.mjs     # Mermaid 加载器（ESM，含 mindmap 配色配置）
   - javascripts/mathjax.js         # MathJax 数学公式配置
   - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js

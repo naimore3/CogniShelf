@@ -56,3 +56,147 @@ body:has(.nmd-home) .md-content__inner > h1 {
   flex-direction: column;
   justify-content: center;
 }
+
+/* ===== 主页文字排版规范：所有参数集中在此，便于统一调整 =====
+   字体族沿用 extra.css :root 的 --md-text-font，不重复定义。
+   作用域限定 .nmd-home，只影响主页，不污染其他页面。
+   正文取较宽松的字号 / 行高 / 段距，风格与此前版本一致，
+   但以变量统一约束全站，各章节不再单独设置。 */
+.nmd-home {
+  /* 正文：字号 / 字重 / 行高，以及段前段后间距 */
+  --nmd-body-size: 18px;
+  --nmd-body-weight: 400;
+  --nmd-body-line-height: 1.75;
+  --nmd-para-before: 0.5rem;
+  --nmd-para-after: 0.4rem;
+  /* 标题层级：字号 / 字重 / 行高，以及标题上下间距 */
+  --nmd-heading-size: 25px;
+  --nmd-heading-weight: 300;
+  --nmd-heading-line-height: 1.4;
+  --nmd-heading-before: 0;
+  --nmd-heading-after: 0.6rem;
+  /* 图注字号，随正文体系一并集中管理 */
+  --nmd-caption-size: 0.72rem;
+}
+
+/* 全站章节的正文与标题统一套用上面变量，不再按章节单独覆盖 */
+.nmd-chapter h2 {
+  font-family: var(--md-text-font);
+  font-size: var(--nmd-heading-size);
+  font-weight: var(--nmd-heading-weight);
+  line-height: var(--nmd-heading-line-height);
+  margin: var(--nmd-heading-before) 0 var(--nmd-heading-after);
+}
+
+.nmd-chapter p {
+  font-family: var(--md-text-font);
+  font-size: var(--nmd-body-size);
+  font-weight: var(--nmd-body-weight);
+  line-height: var(--nmd-body-line-height);
+  margin: var(--nmd-para-before) 0 var(--nmd-para-after);
+}
+
+/* 主页图片统一用自动轮播 gallery：一次只显示一张，本节高度回到一屏内。
+   幻灯片叠进同一网格单元交叉淡入淡出，容器高度取最高一张；
+   指示点由 gallery.js 动态生成，落在第二行（家乡、日常两节共用） */
+.nmd-gallery {
+  display: grid;
+  /* 放在本节末尾：上留白把图与正文分开 */
+  margin: 0.2rem 0 0;
+}
+
+.nmd-slide {
+  grid-area: 1 / 1;
+  /* figure 默认有 16px 上下外边距，两张叠放会多占 32px，必须显式清零 */
+  margin: 0 !important;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.6s ease,
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nmd-slide.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 悬停时当前这张照片轻轻浮起：上移 + 投影加深 */
+.nmd-slide.is-active:hover {
+  transform: translateY(-4px);
+}
+
+.nmd-slide img {
+  display: block;
+  /* 宽度只跟随正文栏宽，高度交给图片自身比例推导：
+     不写死 aspect-ratio、也不裁切，原片比例 100% 完整呈现 */
+  width: 100%;
+  height: auto;
+  border-radius: 3px;
+  /* 细边框 + 双层阴影：内层压出相纸边缘，外层给出门板的厚度 */
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 12%),
+    0 0 0 5px var(--md-default-bg-color, #fff),
+    0 0 0 6px rgb(0 0 0 / 10%),
+    0 10px 22px -8px rgb(0 0 0 / 38%);
+  transition: box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nmd-slide.is-active:hover img {
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 12%),
+    0 0 0 5px var(--md-default-bg-color, #fff),
+    0 0 0 6px rgb(0 0 0 / 10%),
+    0 18px 34px -10px rgb(0 0 0 / 48%);
+}
+
+/* 日常与游戏：原图比例不一（9:16 / 3:4 / 4:3），统一裁成 3:4 画幅，
+   保证每张照片的展示尺寸与缩放比例一致；焦点略偏上，保留人脸。 */
+.nmd-gallery--portrait .nmd-slide img {
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: center 35%;
+}
+
+.nmd-slide figcaption {
+  margin-top: 0.15rem;
+  font-size: var(--nmd-caption-size);
+  letter-spacing: 0.28em;
+  text-align: center;
+  opacity: 0.55;
+}
+
+/* 轮播指示点：位于幻灯片下方第二行 */
+.nmd-dots {
+  grid-area: 2 / 1;
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 0.1rem;
+}
+
+.nmd-dot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 22%);
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+.nmd-dot.is-active {
+  background: rgb(0 0 0 / 55%);
+}
+
+/* 窄屏时右栏本就狭窄，减小浮起位移与外投影，避免文字被压缩 */
+@media (max-width: 76.1875em) {
+  .nmd-slide.is-active:hover {
+    transform: translateY(-2px);
+  }
+
+  .nmd-slide img {
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 12%), 0 6px 14px -6px rgb(0 0 0 / 30%);
+  }
+}
