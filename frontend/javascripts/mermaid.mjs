@@ -1,170 +1,515 @@
 /**
- * Mermaid 图表主加载器
- * =====================
- * 职责：
- *   1. 从 CDN 加载 Mermaid（ESM 版，与项目原 UMD 版同版本 11.16.0）
- *   2. 读取思维导图专用配置（mindmap.mjs），按当前明暗模式合并配色
- *   3. 初始化 Mermaid（theme: "base"，使 themeVariables 深度定制生效）
- *   4. 暴露全局 window.mermaid，让 Material 直接使用本实例，
- *      避免其再次从 unpkg 加载默认脚本（见 Material mermaid/index.ts fetchScripts）
- *
- * 与 Material 的协作机制（关键）：
- *   Material 渲染前会调用 mermaid.initialize({startOnLoad:false, themeCSS, sequence:{...}})，
- *   而 mermaid 的 initialize() 内部执行 setSiteConfig()，会【从 defaultConfig 全量重置】
- *   并重新计算 themeVariables——即使不传 theme，也会走 theme.default 分支，
- *   把我们先前设置的 theme / themeVariables 全部冲掉。
- *
- *   因此本文件采用【劫持 initialize】策略：
- *   1. 保留原生 initialize（供 Material 正常注入其 themeCSS 等样式）
- *   2. 在每次 initialize 之后，用 updateSiteConfig()（增量合并，不动 themeCSS）
- *      把我们的 theme: "base" + themeVariables（含 mindmap 配色）覆盖回去。
- *   这样 Material 的样式机制不受影响，我们的主题配置也始终生效。
- *
- * 若需新增其他图表类型（flowchart / sequence / class 等）的全局配置，
- * 可仿照 mindmap.mjs 另建独立配置文件，并在下方合并。
+ * Mermaid 统一加载器、主题配置、流程图美化与全屏视图
+ * ==================================================
+ * 单文件整合 Mermaid 全部前端逻辑，无多余拆分文件：
+ *   1. 思维导图（mindmap）：内联 DeepSeek 配色（与原 mindmap.mjs 逐值等价）与 Shadow DOM 修正；
+ *   2. 流程图（flowchart / graph）：按 subgraph 结构通用循环 10 色主题，配色由 mermaid.css
+ *      的 --fc-* 变量驱动（穿透 closed Shadow DOM，明暗切换由 CSS 原生响应、零重绘）；
+ *   3. 大型/多阶段流程图按需装配轻量视口与原生 <dialog> 全屏灯箱；
+ *   4. 兼容 MkDocs Material 的 navigation.instant 换页与明暗模式实时切换。
  */
 
 import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.16.0/dist/mermaid.esm.min.mjs"
-import { mindmapTheme, mindmapThemeCSS } from "./mindmap.mjs"
 
 /* ----------------------------------------------------------------------------
- * 明暗模式检测
+ * 1. 思维导图配色（DeepSeek 12 色循环，浅/深色精确等价）与全局主题
  * ------------------------------------------------------------------------- */
 
-/**
- * 获取当前明暗模式
- * Material 在 <html> 上设置 data-md-color-scheme 属性：
- *   - "default" → 浅色
- *   - "slate"   → 深色
- *   - 未设置（auto 模式）→ 回退到系统偏好
- */
-function getColorScheme() {
-  const scheme = document.documentElement.getAttribute("data-md-color-scheme")
+const MM_HUES = [240, 60, 80, 270, 300, 330, 0, 30, 90, 150, 180, 210]
+
+function buildMindmapTheme(dark) {
+  const vars = { git0: dark ? "hsl(240, 100%, 60%)" : "hsl(240, 100%, 46.2745098039%)", gitBranchLabel0: "#ffffff" }
+  MM_HUES.forEach((h, i) => {
+    vars[`cScale${i}`] = dark
+      ? `hsl(${h}, 100%, ${i === 1 ? 84 : 86}%)`
+      : `hsl(${h}, 100%, ${i === 1 ? "73.5294117647" : "76.2745098039"}%)`
+    vars[`cScaleLabel${i}`] = !dark && (i === 0 || i === 3) ? "#ffffff" : "#000000"
+    vars[`cScaleInv${i}`] = dark
+      ? i === 1 ? "hsl(150, 100%, 90%)" : `hsl(${(h + 180) % 360}, 100%, 92%)`
+      : i === 1 ? "hsl(150, 100%, 83.5294117647%)" : `hsl(${(h + 180) % 360}, 100%, 86.2745098039%)`
+  })
+  return vars
+}
+
+const mindmapTheme = { light: buildMindmapTheme(false), dark: buildMindmapTheme(true) }
+
+const mindmapCSS = {
+  light: "/*mm-theme-extra*/\n.mindmap-node .nodeLabel p{color:#000}.mindmap-node.section-2 .nodeLabel p{color:#fff}.mindmap-node.section-root .nodeLabel p{color:#fff}",
+  dark: "/*mm-theme-extra*/\n.mindmap-node .nodeLabel p{color:#000}.mindmap-node.section-root .nodeLabel p{color:#fff}",
+}
+
+const FONT =
+  getComputedStyle(document.documentElement).getPropertyValue("--md-text-font").trim() ||
+  '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif'
+
+const FLOWCHART_CFG = {
+  htmlLabels: true,
+  curve: "basis",
+  nodeSpacing: 22,
+  rankSpacing: 38,
+  diagramPadding: 16,
+  padding: 12,
+  subGraphTitleMargin: { top: 12, bottom: 18 },
+}
+
+const ZOOM_STEP = 1.22
+const MM_MARK = "/*mm-theme-extra"
+const mmShapeCache = {}
+
+function getMode() {
+  const scheme =
+    document.body?.getAttribute("data-md-color-scheme") ||
+    document.documentElement.getAttribute("data-md-color-scheme")
   if (scheme === "slate") return "dark"
   if (scheme === "default") return "light"
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
 }
 
-/* ----------------------------------------------------------------------------
- * 主题变量组装
- * ------------------------------------------------------------------------- */
-
-/**
- * 组装 themeVariables：基础变量 + 当前明暗模式下的 mindmap 配色
- * 后续如需扩展其他图表类型，在此追加即可。
- */
-function buildThemeVariables() {
-  const mode = getColorScheme()
-  return {
-    /* 基础变量 */
-    darkMode: mode === "dark",
-    fontFamily: "Roboto, 'Helvetica Neue', Helvetica, Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif",
-
-    /* 思维导图配色（按明暗模式选择） */
-    ...mindmapTheme[mode]
-  }
+function diagramKind(text) {
+  if (typeof text !== "string") return "other"
+  if (/^\s*mindmap\b/i.test(text)) return "mindmap"
+  if (/^\s*(flowchart|graph)\b/i.test(text)) return "flowchart"
+  return "other"
 }
 
-/* ----------------------------------------------------------------------------
- * Mindmap 节点形状覆盖规则
- * ------------------------------------------------------------------------- */
-// 背景：Material 会注入通用节点规则
-//   #__mermaid_0 .node rect/circle/ellipse/path/polygon { fill: var(--md-mermaid-node-bg-color); stroke: var(--md-mermaid-node-fg-color) }
-// 特异性 (1,1,1)，且源顺序排在 mermaid 自动生成的 .section-N 形状规则（同为 (1,1,1)）之后 → 胜出，
-// 把全部节点拍平成 --md-mermaid-node-bg-color 单色。
-// mermaid 独立渲染时会生成 .mindmap-node.section-N 形状规则（特异性 (1,2,1)），
-// 但在 Material 页面上缺失；这里动态补回同款规则：
-//   (1,2,1) > (1,1,1)，无论源顺序如何都胜出，且仍落在 shadow DOM 内部随 SVG 注入。
-// 颜色直接取自 themeVariables（单一数据源，与节点文字/连线同源，明暗模式自动切换）。
-// 色值映射与 mermaid 渲染器一致：section-root→git0；section-N→cScale[(N+1)%12]（12 色循环）；
-// section--1（未归属节点段）→cScale0。
-function buildMindmapShapeOverrideCSS(vars) {
-  /* 必须一条规则一个选择器，不能写逗号列表！
-     实测 mermaid 处理注入的 themeCSS 时会把逗号列表里
-     第一个选择器之后的共享类前缀剥离（例如
-     ".mindmap-node.section-root path" 被改写为 "#__mermaid_0 path"，
-     变成无差别命中所有 path/circle 的全局规则，既不生效又留隐患）。
-     单选择器规则会原样加上容器前缀，与既有文本规则
-     （.mindmap-node text:not([class]):last-child）同一安全机制。 */
-  const ELEMENTS = ["rect", "path", "circle", "polygon"]
-  const lines = []
-  const push = (section, color) => {
-    for (const el of ELEMENTS) {
-      lines.push(`.mindmap-node.section-${section} ${el} { fill: ${color}; stroke: ${color}; stroke-width: 1px; }`)
-    }
-  }
-  /* 顺序：先 0..11，再 -1，最后 root。
-     根节点 <g> 同时带 section-root 与 section--1 两个类，
-     两条规则特异性相同 (1,2,1)，源顺序在后者胜出，
-     root 必须最后发射才能用 git0 深蓝而非 cScale0 浅蓝。 */
-  for (let i = 0; i < 12; i++) {
-    push(i, vars["cScale" + ((i + 1) % 12)])
-  }
-  push(-1, vars.cScale0)
-  push("root", vars.git0)
-  return lines.join("\n")
+function buildMindmapShapeCSS(vars) {
+  const shapes = ["rect", "path", "circle", "polygon"]
+  const push = (sec, c) => shapes.map((el) => `.mindmap-node.section-${sec} ${el}{fill:${c};stroke:${c};stroke-width:1px}`)
+  return [
+    ...MM_HUES.flatMap((_, i) => push(i, vars["cScale" + ((i + 1) % 12)])),
+    ...push(-1, vars.cScale0),
+    ...push("root", vars.git0),
+  ].join("\n")
 }
 
-/* ----------------------------------------------------------------------------
- * 劫持 initialize：保证我们的主题配置始终生效
- * ------------------------------------------------------------------------- */
-// mermaid.initialize() 内部执行 setSiteConfig()，会从 defaultConfig【全量重置】
-// 配置——Material 渲染前调用 initialize({startOnLoad:false, themeCSS, sequence:{...}})
-// 时，即使不传 theme 也会走 theme.default 分支重新计算 themeVariables，
-// 从而冲掉本文件设置的 theme / themeVariables。
-// 解法：包装 initialize，在其后立即用 updateSiteConfig()（增量合并）把
-// theme + themeVariables 覆盖回去；其余键（Material 的 themeCSS / sequence 等）不动。
-
-/* 幂等标记：mindmap 文字修正段由 "/*mm-theme-extra" 起头，
-   剥离/拼接均以该标记定位，避免重复注入或破坏 Material 的 themeCSS */
-const MM_THEME_EXTRA_MARK = "/*mm-theme-extra"
-
-function applyMindmapTheme() {
-  const mode = getColorScheme()
-  /* themeVariables 计算一次，themeVariables 与形状覆盖规则共用同一数据源 */
-  const themeVars = buildThemeVariables()
-  /* 取出当前已生效的 themeCSS（含 Material 注入的部分），
-     剥离上次追加的 mindmap 修正段，再拼上当前模式的修正段（幂等） */
-  const current = mermaid.mermaidAPI.getConfig()
-  const baseCss = (current.themeCSS || "")
-    .split(MM_THEME_EXTRA_MARK)[0]
-    .replace(/\s+$/, "")
-  const themeCSS = baseCss + mindmapThemeCSS[mode] + "\n" + buildMindmapShapeOverrideCSS(themeVars)
-
+function applyThemeConfig(mode = getMode()) {
+  const mmVars = mindmapTheme[mode]
+  mmShapeCache[mode] ||= buildMindmapShapeCSS(mmVars)
+  const baseCss = (mermaid.mermaidAPI.getConfig().themeCSS || "").split(MM_MARK)[0].replace(/\s+$/, "")
   mermaid.mermaidAPI.updateSiteConfig({
-    theme: "base",          // 仅 base 主题支持 themeVariables 深度定制
-    look: "classic",        // DeepSeek 风格：classic 圆角分支
-    themeCSS: themeCSS,
-    themeVariables: themeVars
+    theme: "base",
+    look: "classic",
+    flowchart: FLOWCHART_CFG,
+    themeCSS: `${baseCss}${mindmapCSS[mode]}\n${mmShapeCache[mode]}`,
+    themeVariables: { darkMode: mode === "dark", fontFamily: FONT, ...mmVars },
   })
 }
 
-const originalInitialize = mermaid.initialize.bind(mermaid)
-mermaid.initialize = (config) => {
-  originalInitialize(config)
-  applyMindmapTheme()
-}
-
-/* 暴露全局实例：Material 检测到 window.mermaid 已存在即跳过 unpkg 加载 */
-window.mermaid = mermaid
-
-/* 初始初始化：基础配置 + 明暗配色（Material 稍后注入其 themeCSS 时，
-   劫持逻辑会自动把 theme / themeVariables 重新覆盖回来） */
-mermaid.initialize({
-  startOnLoad: false,
-  securityLevel: "loose", // 允许 HTML 标签类内容，配合 Material 使用
-  theme: "base",
-  themeVariables: buildThemeVariables()
-})
-
 /* ----------------------------------------------------------------------------
- * 明暗模式切换监听
- * 切换 palette 后增量更新主题变量（updateSiteConfig），使后续渲染
- * （页面导航 / 新增图表）使用新配色；同时保留 Material 注入的 themeCSS。
- * 注意：Material 将已渲染图表置于 closed shadow DOM，切换时不会自动重绘
- * 已存在的图表（Material 官方支持范围外的 mindmap 同理），重新加载页面即可看到新配色。
+ * 2. 通用流程图 SVG 增强（零业务耦合，样式由 --fc-* 变量驱动）
  * ------------------------------------------------------------------------- */
 
-new MutationObserver(() => {
-  applyMindmapTheme()
-}).observe(document.documentElement, { attributes: true, attributeFilter: ["data-md-color-scheme"] })
+function parseFlowchartMeta(text) {
+  const stages = []
+  const nodeStage = new Map()
+  let cur = 0
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim()
+    if (!line || line.startsWith("%%")) continue
+    const sg = line.match(/^subgraph\s+([^\s\[]+?)(?:\s*\[\s*"?([^"\]]*)"?\s*\])?$/)
+    if (sg) {
+      cur = stages.length + 1
+      stages.push({ index: cur, title: (sg[2] || sg[1]).trim() })
+    } else if (line === "end") {
+      cur = 0
+    } else if (cur) {
+      const nd = line.match(/^([A-Za-z0-9_-]+)\s*\[\s*"([^"]*)"\s*\]/)
+      if (nd) nodeStage.set(nd[1], cur)
+    }
+  }
+  return { stages, nodeStage }
+}
+
+function padForeignObject(group, dx, dy) {
+  const fo = group?.querySelector("foreignObject")
+  if (!fo) return
+  const w = parseFloat(fo.getAttribute("width") || "0")
+  const h = parseFloat(fo.getAttribute("height") || "24")
+  if (w > 0) fo.setAttribute("width", String(Math.round(w + dx)))
+  if (h > 0) fo.setAttribute("height", String(Math.round(h + dy)))
+  const tm = (group.getAttribute("transform") || "").match(/translate\(\s*([-\d.]+)[,\s]+([-\d.]+)\s*\)/)
+  if (tm) group.setAttribute("transform", `translate(${parseFloat(tm[1]) - dx / 2},${parseFloat(tm[2]) - dy / 2})`)
+}
+
+function buildFlowchartStyle(id) {
+  const s = `#${id}`
+  return `
+${s}{font-family:${FONT}!important;overflow:visible}
+${s} .cluster rect{rx:16px!important;ry:16px!important}
+${s} .cluster-label div{font-family:${FONT}!important;display:inline-block!important;overflow:visible!important;white-space:nowrap!important;padding:3px 14px!important;border-radius:999px!important;background:color-mix(in srgb,var(--s-accent,var(--fc-accent)) var(--fc-badge-mix),var(--fc-card))!important;border:1px solid color-mix(in srgb,var(--s-accent,var(--fc-accent)) var(--fc-badge-bd),transparent)!important;box-shadow:0 1px 4px var(--fc-shadow)!important;line-height:1.45!important}
+${s} .cluster-label span,${s} .cluster-label p{font-family:${FONT}!important;font-size:13.5px!important;font-weight:700!important;letter-spacing:.03em!important;color:var(--s-accent,var(--fc-accent))!important;fill:var(--s-accent,var(--fc-accent))!important;background:transparent!important;margin:0!important}
+${s} .node rect.basic.label-container,${s} .node rect{rx:8px!important;ry:8px!important}
+${s} .nodeLabel,${s} .nodeLabel p,${s} .label div{font-family:${FONT}!important;font-size:13px!important;line-height:1.42!important}
+${s} .flowchart-link{stroke-linecap:round;stroke-linejoin:round;stroke-width:1.75px!important}
+${s} .fc-stage,${s} .fc-node{--s-accent:var(--fc-accent);--s-rgb:124,58,237}
+${s} .fc-stage>rect{fill:color-mix(in srgb,var(--s-accent) var(--fc-cluster-mix),var(--fc-surface))!important;stroke:color-mix(in srgb,var(--s-accent) var(--fc-cluster-bd),transparent)!important;stroke-width:1.5px!important;filter:drop-shadow(0 4px 12px var(--fc-shadow))}
+${s} .fc-node rect.basic.label-container{fill:var(--fc-card)!important;stroke:color-mix(in srgb,var(--s-accent) var(--fc-node-bd),transparent)!important;stroke-width:1.4px!important;filter:drop-shadow(0 2px 5px var(--fc-shadow));transition:stroke-width .16s ease,filter .16s ease,fill .16s ease}
+${s} .fc-node .label,${s} .fc-node .label div,${s} .fc-node .nodeLabel,${s} .fc-node .nodeLabel p{color:var(--fc-fg)!important;fill:var(--fc-fg)!important;font-weight:500!important}
+${s} .fc-node:hover rect.basic.label-container{fill:color-mix(in srgb,var(--s-accent) 12%,var(--fc-card))!important;stroke:var(--s-accent)!important;stroke-width:2.1px!important;filter:drop-shadow(0 4px 10px rgba(var(--s-rgb),0.26))}
+${s} .fc-node-lab rect.basic.label-container{fill:color-mix(in srgb,var(--s-accent) 12%,var(--fc-card))!important;stroke:color-mix(in srgb,var(--s-accent) 80%,transparent)!important;stroke-dasharray:4 2.5}
+${s} .fc-node-lab .nodeLabel p{font-weight:600!important}
+${s} .fc-node-accent rect.basic.label-container{fill:var(--s-accent)!important;stroke:var(--s-accent)!important;stroke-width:1.8px!important}
+${s} .fc-node-accent .label,${s} .fc-node-accent .label div,${s} .fc-node-accent .nodeLabel,${s} .fc-node-accent .nodeLabel p{color:#fff!important;fill:#fff!important;font-weight:700!important}
+${s} .fc-edge-in{stroke:var(--s-accent,var(--fc-accent))!important}
+${s} .fc-edge-cross{stroke:var(--fc-line)!important;stroke-dasharray:5 3.5;opacity:.9}
+${s} .marker path,${s} .arrowMarkerPath{fill:context-stroke!important;stroke:context-stroke!important}
+${s} .edgeLabel .labelBkg{border-radius:999px!important;padding:1px 8px!important;font-family:${FONT}!important;font-size:11.5px!important;font-weight:500!important;position:relative;z-index:2}
+${s} .fc-el-in .labelBkg{background:color-mix(in srgb,var(--s-accent,var(--fc-accent)) var(--fc-badge-mix),var(--fc-card))!important;border:1px solid color-mix(in srgb,var(--s-accent,var(--fc-accent)) 52%,transparent)!important}
+${s} .fc-el-in p,${s} .fc-el-in span.edgeLabel{color:var(--s-accent,var(--fc-accent))!important;fill:var(--s-accent,var(--fc-accent))!important;background:transparent!important}
+${s} .fc-el-cross .labelBkg{background:var(--fc-pill-bg)!important;border:1px solid var(--fc-pill-bd)!important}
+${s} .fc-el-cross p,${s} .fc-el-cross span.edgeLabel{color:var(--fc-pill-fg)!important;fill:var(--fc-pill-fg)!important;background:transparent!important}`
+}
+
+function enhanceFlowchartSvg(svgText, id, sourceText) {
+  const { stages, nodeStage } = parseFlowchartMeta(sourceText)
+  const nodeCount = (svgText.match(/class="[^"]*\bnode\b/g) || []).length
+  const fallback = { svg: svgText, stages, nodeCount }
+
+  try {
+    const doc = new DOMParser().parseFromString(svgText.replace(/<br(\s*)>/gi, "<br$1/>").replace(/<hr(\s*)>/gi, "<hr$1/>"), "image/svg+xml")
+    const svgEl = doc.documentElement
+    if (!svgEl || svgEl.nodeName.toLowerCase() !== "svg" || doc.querySelector("parsererror")) return fallback
+
+    const stageStyle = (i) => {
+      const c = ((i - 1) % 10) + 1
+      return `--s-accent:var(--fc-${c});--s-rgb:var(--fc-${c}-rgb)`
+    }
+
+    svgEl.querySelectorAll("g.cluster").forEach((cl, i) => {
+      const cid = (cl.getAttribute("id") || "").replace(`${id}-`, "")
+      const idx = stages.find((st) => st.id === cid)?.index || stages.find((st) => st.title === cl.querySelector(".cluster-label")?.textContent?.trim())?.index || i + 1
+      cl.classList.add("fc-stage", `fc-stage-${idx}`)
+      cl.setAttribute("style", stageStyle(idx))
+      padForeignObject(cl.querySelector(".cluster-label"), 32, 6)
+    })
+
+    svgEl.querySelectorAll("g.node").forEach((nd) => {
+      const m = (nd.getAttribute("id") || "").match(/-flowchart-([A-Za-z0-9_-]+)-\d+$/)
+      const st = m?.[1] ? nodeStage.get(m[1]) : null
+      nd.classList.add("fc-node")
+      if (st) nd.setAttribute("style", stageStyle(st))
+    })
+
+    const hasStages = stages.length > 0
+    const tagEdge = (el, s1, s2, inCls, outCls) => {
+      if (s1 && s1 === s2) {
+        el.classList.add(inCls)
+        el.setAttribute("style", stageStyle(s1))
+      } else {
+        el.classList.add(outCls)
+      }
+    }
+
+    if (hasStages) {
+      svgEl.querySelectorAll("path.flowchart-link, g.edgePath path.path").forEach((lnk) => {
+        const m = (lnk.getAttribute("id") || "").match(/-L_([A-Za-z0-9_-]+)_([A-Za-z0-9_-]+)_\d+$/)
+        if (m) tagEdge(lnk, nodeStage.get(m[1]), nodeStage.get(m[2]), "fc-edge-in", "fc-edge-cross")
+      })
+      svgEl.querySelectorAll("g.edgeLabel").forEach((el) => {
+        const lblG = el.querySelector("g.label")
+        const m = (lblG?.getAttribute("data-id") || "").match(/^L_([A-Za-z0-9_-]+)_([A-Za-z0-9_-]+)_\d+$/)
+        if (!m) return
+        tagEdge(el, nodeStage.get(m[1]), nodeStage.get(m[2]), "fc-el-in", "fc-el-cross")
+        padForeignObject(lblG, 12, 2)
+      })
+    }
+
+    const style = doc.createElementNS("http://www.w3.org/2000/svg", "style")
+    style.textContent = buildFlowchartStyle(id)
+    svgEl.appendChild(style)
+    return { svg: new XMLSerializer().serializeToString(doc), stages, nodeCount: svgEl.querySelectorAll("g.node").length }
+  } catch {
+    return fallback
+  }
+}
+
+/* ----------------------------------------------------------------------------
+ * 3. 轻量视口与原生 <dialog> 全屏灯箱
+ * ------------------------------------------------------------------------- */
+
+let activeDialog = null
+
+export function closeMermaidFullscreen() {
+  if (activeDialog?.open) activeDialog.close()
+}
+
+function getSvgSize(root) {
+  const vb = (root?.querySelector("svg")?.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number)
+  return vb.length === 4 && vb[2] > 0 && vb[3] > 0 ? { w: vb[2], h: vb[3] } : null
+}
+
+function getStageRectInSvg(el, svgEl) {
+  const b = el.getBBox()
+  const elM = el.getCTM?.()
+  const svgM = svgEl.getCTM?.()
+  if (elM && svgM) {
+    const m = svgM.inverse().multiply(elM)
+    const x1 = b.x * m.a + b.y * m.c + m.e
+    const y1 = b.x * m.b + b.y * m.d + m.f
+    const x2 = (b.x + b.width) * m.a + (b.y + b.height) * m.c + m.e
+    const y2 = (b.x + b.width) * m.b + (b.y + b.height) * m.d + m.f
+    return { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) }
+  }
+  return b
+}
+
+function viewerTitle(stages, nodeCount) {
+  return stages.length >= 4 ? `${stages.length} 个模块 · ${nodeCount} 个节点` : "流程关系图"
+}
+
+function openFullscreen(shadowRoot, stages, nodeCount) {
+  closeMermaidFullscreen()
+  const svgEl = shadowRoot?.querySelector("svg")
+  const dims = getSvgSize(shadowRoot)
+  if (!svgEl || !dims) return
+
+  const title = viewerTitle(stages, nodeCount)
+  const dlg = document.createElement("dialog")
+  dlg.className = "mv-dialog"
+  dlg.setAttribute("aria-label", title)
+  dlg.innerHTML = `
+    <div class="mv-dialog__head">
+      <strong>${title}</strong>
+      <span class="mv-dialog__tip">滚轮缩放 · 拖拽平移 · Esc 关闭</span>
+      <div class="mv-dialog__acts">
+        <button type="button" class="mv-btn" data-a="out" title="缩小">−</button>
+        <button type="button" class="mv-btn mv-scale" data-a="fit" title="适应窗口">100%</button>
+        <button type="button" class="mv-btn" data-a="in" title="放大">＋</button>
+        <button type="button" class="mv-btn" data-a="actual">1:1</button>
+        <button type="button" class="mv-btn" data-a="fit-width">适应宽度</button>
+        <button type="button" class="mv-btn" data-a="close" aria-label="关闭">×</button>
+      </div>
+    </div>
+    ${
+      stages.length >= 4
+        ? `<div class="mv-dialog__stages">
+             <button type="button" class="mv-chip is-active" data-st="all">全览</button>
+             ${stages.map((st) => `<button type="button" class="mv-chip" data-st="${st.index}" title="${st.title}">${st.title.split(/[：:]/)[0] || `模块${st.index}`}</button>`).join("")}
+           </div>`
+        : ""
+    }
+    <div class="mv-dialog__stage"><div class="mv-dialog__canvas"></div></div>
+  `
+
+  const viewport = dlg.querySelector(".mv-dialog__stage")
+  const canvas = dlg.querySelector(".mv-dialog__canvas")
+  const scaleBtn = dlg.querySelector(".mv-scale")
+  const chips = [...dlg.querySelectorAll(".mv-chip")]
+  let scale = 1
+  let tx = 0
+  let ty = 0
+  let lastLabel = ""
+
+  canvas.style.cssText = `width:${dims.w}px;height:${dims.h}px`
+  canvas.appendChild(svgEl.cloneNode(true))
+
+  const apply = (syncScale = true) => {
+    canvas.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`
+    if (syncScale) {
+      const lbl = `${Math.round(scale * 100)}%`
+      if (lbl !== lastLabel && scaleBtn) { lastLabel = lbl; scaleBtn.textContent = lbl }
+    }
+  }
+  const setChip = (v) => chips.forEach((c) => c.classList.toggle("is-active", c.dataset.st === String(v)))
+  const vpSize = () => [viewport.clientWidth || 800, viewport.clientHeight || 600]
+  const zoomTo = (next, nx, ny, chip) => {
+    scale = Math.max(0.18, Math.min(2.8, next))
+    tx = nx
+    ty = ny
+    apply()
+    if (chip !== undefined) setChip(chip)
+  }
+
+  const fitAll = () => {
+    const [vw, vh] = vpSize()
+    const s = Math.min((vw - 36) / dims.w, (vh - 36) / dims.h)
+    zoomTo(s, (vw - dims.w * Math.max(0.18, Math.min(2, s))) / 2, (vh - dims.h * Math.max(0.18, Math.min(2, s))) / 2, "all")
+  }
+  const fitWidth = () => {
+    const [vw] = vpSize()
+    const s = Math.max(0.35, Math.min(1.15, (vw - 48) / dims.w))
+    zoomTo(s, (vw - dims.w * s) / 2, 20, "all")
+  }
+  const centerActual = () => zoomTo(1, ((vpSize()[0]) - dims.w) / 2, 24)
+
+  const zoomAt = (cx, cy, next) => {
+    const r = viewport.getBoundingClientRect()
+    const px = cx - r.left
+    const py = cy - r.top
+    const clamped = Math.max(0.18, Math.min(2.8, next))
+    const ratio = clamped / scale
+    zoomTo(clamped, px - (px - tx) * ratio, py - (py - ty) * ratio)
+  }
+  const jumpStage = (idx) => {
+    const target = canvas.querySelector(`.fc-stage-${idx}`)
+    if (!target) return
+    const r = getStageRectInSvg(target, canvas.querySelector("svg"))
+    const [vw, vh] = vpSize()
+    const s = Math.max(0.45, Math.min(1.05, Math.min((vw - 64) / r.w, (vh - 72) / r.h)))
+    zoomTo(s, (vw - r.w * s) / 2 - r.x * s, (vh - r.h * s) / 2 - r.y * s, idx)
+  }
+
+  const ac = new AbortController()
+  const { signal } = ac
+  dlg.addEventListener("click", (e) => {
+    if (e.target === dlg) return dlg.close()
+    const btn = e.target.closest("button")
+    if (!btn) return
+    if (btn.dataset.st !== undefined) return btn.dataset.st === "all" ? fitAll() : jumpStage(Number(btn.dataset.st))
+    const a = btn.dataset.a
+    if (a === "close") dlg.close()
+    else if (a === "fit") fitAll()
+    else if (a === "fit-width") fitWidth()
+    else if (a === "actual") centerActual()
+    else if (a === "in" || a === "out") {
+      const r = viewport.getBoundingClientRect()
+      zoomAt(r.left + r.width / 2, r.top + r.height / 2, a === "in" ? scale * ZOOM_STEP : scale / ZOOM_STEP)
+    }
+  }, { signal })
+  viewport.addEventListener("wheel", (e) => {
+    e.preventDefault()
+    zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? scale * 1.14 : scale / 1.14)
+  }, { passive: false, signal })
+
+  let drag = null
+  viewport.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return
+    drag = { x: e.clientX, y: e.clientY, tx, ty }
+    viewport.setPointerCapture(e.pointerId)
+    viewport.classList.add("is-dragging")
+  }, { signal })
+  viewport.addEventListener("pointermove", (e) => {
+    if (!drag) return
+    tx = drag.tx + (e.clientX - drag.x)
+    ty = drag.ty + (e.clientY - drag.y)
+    apply(false)
+  }, { signal })
+  const stopDrag = () => { drag = null; viewport.classList.remove("is-dragging") }
+  viewport.addEventListener("pointerup", stopDrag, { signal })
+  viewport.addEventListener("pointercancel", stopDrag, { signal })
+  viewport.addEventListener("dblclick", (e) => { e.preventDefault(); Math.abs(scale - 1) < 0.08 ? fitAll() : centerActual() }, { signal })
+  dlg.addEventListener("close", () => { ac.abort(); if (activeDialog === dlg) activeDialog = null; dlg.remove() }, { once: true })
+
+  document.body.appendChild(dlg)
+  activeDialog = dlg
+  dlg.showModal()
+  requestAnimationFrame(fitAll)
+}
+
+function attachViewer(host, shadowRoot, stages, nodeCount) {
+  if (!host?.isConnected || !shadowRoot || host.closest(".mermaid-viewer")) return null
+  const dims = getSvgSize(shadowRoot)
+  if (!dims || !(stages.length >= 4 || dims.h / dims.w > 1.65 || dims.w > 960)) return null
+
+  const isTall = dims.h / dims.w > 1.65
+  const ac = new AbortController()
+  const { signal } = ac
+
+  const viewer = document.createElement("div")
+  viewer.className = `mermaid-viewer${isTall ? " mermaid-viewer--tall" : ""}`
+  viewer.innerHTML = `
+    <div class="mermaid-viewer__bar">
+      <span class="mermaid-viewer__title"><i></i>${viewerTitle(stages, nodeCount)}</span>
+      <div class="mermaid-viewer__acts">
+        ${isTall ? '<button type="button" class="mv-btn" data-v="expand">展开全部</button>' : ""}
+        <button type="button" class="mv-btn mv-btn--primary" data-v="fullscreen">全屏查看</button>
+      </div>
+    </div>
+    <div class="mermaid-viewer__vp"><div class="mermaid-viewer__canvas"></div></div>`
+  host.parentNode.insertBefore(viewer, host)
+  viewer.querySelector(".mermaid-viewer__canvas").appendChild(host)
+
+  let expanded = !isTall
+  viewer.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-v]")
+    if (!btn) return
+    if (btn.dataset.v === "fullscreen") openFullscreen(shadowRoot, stages, nodeCount)
+    else if (btn.dataset.v === "expand") {
+      expanded = !expanded
+      viewer.classList.toggle("is-expanded", expanded)
+      btn.textContent = expanded ? "收起预览" : "展开全部"
+    }
+  }, { signal })
+  viewer.addEventListener("dblclick", () => openFullscreen(shadowRoot, stages, nodeCount), { signal })
+  return () => { ac.abort(); if (viewer.isConnected && host.isConnected) viewer.replaceWith(host) }
+}
+
+/* ----------------------------------------------------------------------------
+ * 4. Material 集成与生命周期
+ * ------------------------------------------------------------------------- */
+
+const originalInit = mermaid.initialize.bind(mermaid)
+const originalRender = mermaid.render.bind(mermaid)
+const activeMindmaps = new Map()
+const viewerDisposers = new Set()
+let currentMode = getMode()
+let rerenderQueued = false
+
+mermaid.initialize = (config) => {
+  originalInit(config)
+  applyThemeConfig(getMode())
+}
+
+async function renderStyled(id, text, container, mode) {
+  const res = await originalRender(id, text, container)
+  const kind = diagramKind(text)
+  if (kind === "flowchart") {
+    const { svg, stages, nodeCount } = enhanceFlowchartSvg(res.svg, id, text)
+    return { res, svg, kind, stages, nodeCount }
+  }
+  return { res, svg: res.svg, kind, stages: [], nodeCount: 0 }
+}
+
+mermaid.render = async (id, text, container) => {
+  const { res, svg, kind, stages, nodeCount } = await renderStyled(id, text, container, getMode())
+  const bind = (shadowRoot) => {
+    if (typeof res.bindFunctions === "function") res.bindFunctions(shadowRoot)
+    const host = shadowRoot?.host || (container instanceof Element ? container : null)
+    if (!host) return
+    if (kind === "mindmap") activeMindmaps.set(host, { id, text, shadowRoot })
+    else if (kind === "flowchart") {
+      queueMicrotask(() => {
+        const dispose = attachViewer(host, shadowRoot, stages, nodeCount)
+        if (dispose) viewerDisposers.add(dispose)
+      })
+    }
+  }
+  return { ...res, svg, bindFunctions: bind, fn: bind }
+}
+
+window.mermaid = mermaid
+mermaid.initialize({ startOnLoad: false, securityLevel: "loose" })
+
+// 明暗切换：流程图由 CSS 变量即时生效，仅按需重绘 mindmap
+function onSchemeMutated() {
+  const next = getMode()
+  if (next === currentMode) return
+  currentMode = next
+  applyThemeConfig(next)
+  if (!activeMindmaps.size || rerenderQueued) return
+  rerenderQueued = true
+  requestAnimationFrame(async () => {
+    rerenderQueued = false
+    const targetMode = currentMode
+    for (const [host, rec] of activeMindmaps) {
+      if (!host.isConnected) { activeMindmaps.delete(host); continue }
+      const fresh = await renderStyled(rec.id, rec.text, undefined, targetMode)
+      rec.shadowRoot.innerHTML = fresh.svg
+    }
+  })
+}
+
+const schemeObs = new MutationObserver(onSchemeMutated)
+const obsOpts = { attributes: true, attributeFilter: ["data-md-color-scheme"] }
+schemeObs.observe(document.documentElement, obsOpts)
+if (document.body) schemeObs.observe(document.body, obsOpts)
+else document.addEventListener("DOMContentLoaded", () => document.body && schemeObs.observe(document.body, obsOpts), { once: true })
+
+if (window.document$?.subscribe) {
+  window.document$.subscribe(() => {
+    closeMermaidFullscreen()
+    viewerDisposers.forEach((fn) => fn())
+    viewerDisposers.clear()
+    activeMindmaps.clear()
+  })
+}

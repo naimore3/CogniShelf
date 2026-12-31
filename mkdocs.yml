@@ -295,8 +295,10 @@ nav:
         - YAML: 自学笔记/2025寒假/MkDocs_and_Github_WorkFlow/YAML/index.md
     - 2026暑假:
       - 医学神经生物学纲要: 自学笔记/2026暑假/医学神经生物学纲要/index.md
-  - 科研笔记: 
-    - 论文阅读: 
+  - 科研笔记:
+    - 基础医学:
+      - 培养方案: 科研笔记/基础医学/培养方案.md
+    - 论文阅读:
       - 清华大学软件学院SUN实验室: 
         - Measuring Micrometer-Level Vibrations With mmWave Radar: 科研笔记/论文阅读/清华大学软件学院SUN实验室/Measuring_Micrometer_Level_Vibrations_With_mmWave_Radar/Measuring_Micrometer_Level_Vibrations_With_mmWave_Radar.md
         - MIMO_Radar: 科研笔记/论文阅读/清华大学软件学院SUN实验室/MIMO_Radar/MIMO_Radar.md
@@ -353,11 +355,11 @@ markdown_extensions:
 extra_javascript:
   - javascripts/homepage/homepage-lifecycle.js # 主页 3D 画布生命周期（instant navigation 下按需绑定/停机）
   - javascripts/homepage/gallery.js # 主页图片自动轮播（家乡、日常两节共用，instant navigation 下随 document$ 装配）
-  - javascripts/mermaid.mjs     # Mermaid 加载器（ESM，含 mindmap 配色配置）
+  - javascripts/mermaid.mjs     # Mermaid 统一加载器（含 mindmap 与流程图美化及全屏交互视图）
   - javascripts/mathjax.js         # MathJax 数学公式配置
   - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
 
 extra_css:
   - stylesheets/extra.css
-  - stylesheets/mindmap.css    # 思维导图容器样式（配合 mermaid.mjs 配色）
+  - stylesheets/mermaid.css    # Mermaid 容器、流程图主题变量与全屏灯箱样式
   - stylesheets/homepage/canvas.css  # 主页左右分栏 + 左侧 sticky 画布（仅主页结构命中）
