@@ -32,6 +32,16 @@ def _copy_tree(src: Path, dst: Path) -> int:
     return written
 
 
+def on_serve(server, config, builder):
+    """开发模式（mkdocs serve）下监听 frontend/ 目录，修改前端源码时自动重建并热刷新。"""
+    config_file = getattr(config, "config_file_path", None)
+    project_root = Path(config_file).resolve().parent if config_file else Path.cwd()
+    source_root = project_root / "frontend"
+    if source_root.is_dir():
+        server.watch(str(source_root), recursive=True)
+    return server
+
+
 def on_post_build(config, **kwargs):
     site_dir = Path(config["site_dir"]).resolve()
     config_file = getattr(config, "config_file_path", None)
