@@ -10,7 +10,9 @@
 (function () {
   "use strict";
 
-  const ARGY_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
+  const ARROW_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
+  const TOC_NAV_SELECTOR =
+    ".md-sidebar--secondary .md-nav--secondary, .md-sidebar--primary .md-nav--secondary";
 
   let cleanupFns = [];
   let rafPending = false;
@@ -25,6 +27,10 @@
   let lockHash = "";
   let lockTargetY = -1;
   let lockUntil = 0;
+
+  function getTocNavs() {
+    return document.querySelectorAll(TOC_NAV_SELECTOR);
+  }
 
   function getHeaderBottom() {
     const header = document.querySelector(".md-header");
@@ -62,7 +68,7 @@
   }
 
   function getAnchorDocY(hash, diagramHost, stageMap) {
-    const id = decodeURIComponent((hash || "").replace(/^#/, ""));
+    const id = decodeURIComponent(hash.replace(/^#/, ""));
     if (!id) return null;
 
     const pm = id.match(/^path-stage-(\d+)$/);
@@ -83,6 +89,11 @@
     return el.getBoundingClientRect().top + window.scrollY;
   }
 
+  function getDocY(hash) {
+    const diagramHost = getStageDiagramHost();
+    return getAnchorDocY(hash, diagramHost, parseDiagramStageMap(diagramHost));
+  }
+
   function blurSidebarFocus() {
     const active = document.activeElement;
     if (active instanceof HTMLElement && active.closest(".md-sidebar")) {
@@ -94,8 +105,8 @@
     const links = [...tocNav.querySelectorAll("a.md-nav__link[href]")];
     const entries = [];
     for (const link of links) {
-      const hash = link.hash || "";
-      if (!hash || !hash.startsWith("#")) continue;
+      const hash = link.hash;
+      if (!hash) continue;
       const docY = getAnchorDocY(hash, diagramHost, stageMap);
       if (docY === null) continue;
       entries.push({ link, hash, docY });
@@ -199,9 +210,7 @@
 
   function syncAllSidebars(followScroll) {
     blurSidebarFocus();
-    const tocNavs = document.querySelectorAll(
-      ".md-sidebar--secondary .md-nav--secondary, .md-sidebar--primary .md-nav--secondary"
-    );
+    const tocNavs = getTocNavs();
     if (!tocNavs.length) return;
 
     const diagramHost = getStageDiagramHost();
@@ -216,25 +225,8 @@
 
   function reconcileTocNav(tocNav) {
     const state = navStates.get(tocNav);
-    if (!state) return;
-    if (!needsReconcile(tocNav, state.entries, state.activeIndex)) return;
-
-    reconciling = true;
-    try {
-      for (const a of tocNav.querySelectorAll("a.md-nav__link")) {
-        a.classList.remove("md-nav__link--active", "md-nav__link--passed");
-      }
-      if (state.activeIndex >= 0 && state.activeIndex < state.entries.length) {
-        for (let i = 0; i < state.activeIndex; i++) {
-          state.entries[i].link.classList.add("md-nav__link--passed");
-        }
-        state.entries[state.activeIndex].link.classList.add("md-nav__link--active");
-      }
-    } finally {
-      queueMicrotask(() => {
-        reconciling = false;
-      });
-    }
+    if (!state || !needsReconcile(tocNav, state.entries, state.activeIndex)) return;
+    applyTocState(tocNav, state.entries, state.activeIndex, false);
   }
 
   function scheduleSync(followScroll = false, withSettle = false) {
@@ -259,10 +251,10 @@
     clearTimeout(arrivalTimer);
   }
 
-  function scrollToAnchor(hash, smooth = true) {
+  function scrollToAnchor(hash, smooth = true, knownDocY = undefined) {
     const diagramHost = getStageDiagramHost();
     const stageMap = parseDiagramStageMap(diagramHost);
-    const docY = getAnchorDocY(hash, diagramHost, stageMap);
+    const docY = knownDocY !== undefined ? knownDocY : getAnchorDocY(hash, diagramHost, stageMap);
     if (docY === null) return null;
 
     const targetTop = Math.max(0, docY - getTargetScrollMargin());
@@ -298,7 +290,7 @@
       diagramObserver = null;
     }
     observedDiagram = host;
-    if (!host || typeof ResizeObserver !== "function") return;
+    if (!host) return;
     diagramObserver = new ResizeObserver(() => scheduleSync(false, true));
     diagramObserver.observe(host);
   }
@@ -308,10 +300,7 @@
       tocObserver.disconnect();
       tocObserver = null;
     }
-    if (typeof MutationObserver !== "function") return;
-    const tocNavs = document.querySelectorAll(
-      ".md-sidebar--secondary .md-nav--secondary, .md-sidebar--primary .md-nav--secondary"
-    );
+    const tocNavs = getTocNavs();
     if (!tocNavs.length) return;
     tocObserver = new MutationObserver((mutations) => {
       if (reconciling) return;
@@ -331,7 +320,6 @@
     for (const fn of cleanupFns) fn();
     cleanupFns = [];
     clearTimeout(settleTimer);
-    clearTimeout(arrivalTimer);
     releaseLock();
     navStates.clear();
     if (diagramObserver) {
@@ -359,24 +347,21 @@
       "click",
       (e) => {
         const target = e.target instanceof Element ? e.target : null;
-        if (!target) return;
-
-        const a = target.closest("a");
+        const a = target?.closest("a");
         if (!a) return;
 
         const inSidebar = Boolean(a.closest(".md-sidebar"));
-        const hash = a.hash || "";
+        const hash = a.hash;
 
         if (inSidebar && e.detail > 0) {
           a.blur();
         }
 
-        if (!hash || !hash.startsWith("#")) return;
+        if (!hash) return;
         if (a.origin !== location.origin || a.pathname !== location.pathname) return;
 
-        const diagramHost = getStageDiagramHost();
-        const stageMap = parseDiagramStageMap(diagramHost);
-        if (getAnchorDocY(hash, diagramHost, stageMap) === null) return;
+        const docY = getDocY(hash);
+        if (docY === null) return;
 
         e.preventDefault();
         e.stopPropagation();
@@ -384,7 +369,7 @@
         if (e.detail > 0) a.blur();
         history.replaceState(history.state, "", hash);
 
-        const targetTop = scrollToAnchor(hash, true);
+        const targetTop = scrollToAnchor(hash, true, docY);
         if (targetTop !== null) {
           armAnchorLock(hash, targetTop, true);
           syncAllSidebars(false);
@@ -395,30 +380,18 @@
     );
 
     // 2. 用户主动滚动（滚轮 / 触控 / 键盘 / 按下）时立即解除点击锁与焦点，确保高亮随滚动实时消退与更新
-    window.addEventListener(
-      "wheel",
-      () => {
-        releaseLock();
-        blurSidebarFocus();
-        scheduleSync(false, false);
-      },
-      { passive: true, signal }
-    );
-
-    window.addEventListener(
-      "touchmove",
-      () => {
-        releaseLock();
-        blurSidebarFocus();
-        scheduleSync(false, false);
-      },
-      { passive: true, signal }
-    );
+    const onScrollIntent = () => {
+      releaseLock();
+      blurSidebarFocus();
+      scheduleSync(false, false);
+    };
+    window.addEventListener("wheel", onScrollIntent, { passive: true, signal });
+    window.addEventListener("touchmove", onScrollIntent, { passive: true, signal });
 
     window.addEventListener(
       "keydown",
       (e) => {
-        if (ARGY_KEYS.has(e.key)) {
+        if (ARROW_KEYS.has(e.key)) {
           releaseLock();
           blurSidebarFocus();
         }
@@ -455,11 +428,9 @@
     window.addEventListener(
       "hashchange",
       () => {
-        const hash = location.hash || "";
+        const hash = location.hash;
         if (hash) {
-          const diagramHost = getStageDiagramHost();
-          const stageMap = parseDiagramStageMap(diagramHost);
-          const docY = getAnchorDocY(hash, diagramHost, stageMap);
+          const docY = getDocY(hash);
           if (docY !== null) {
             armAnchorLock(hash, Math.max(0, docY - getTargetScrollMargin()), true);
           }
@@ -474,7 +445,7 @@
       "cognishelf:mermaid-rendered",
       () => {
         watchDiagramHost();
-        const hash = location.hash || "";
+        const hash = location.hash;
         if (/^#path-stage-\d+$/.test(hash)) {
           requestAnimationFrame(() => {
             const targetTop = scrollToAnchor(hash, false);
@@ -487,13 +458,12 @@
     );
 
     // 5. 首次进入页面带锚点时定位
-    const initHash = location.hash || "";
-    if (initHash && initHash.startsWith("#")) {
-      const diagramHost = getStageDiagramHost();
-      const stageMap = parseDiagramStageMap(diagramHost);
-      if (!/^#path-stage-\d+$/.test(initHash) && getAnchorDocY(initHash, diagramHost, stageMap) !== null) {
+    const initHash = location.hash;
+    if (initHash && !/^#path-stage-\d+$/.test(initHash)) {
+      const docY = getDocY(initHash);
+      if (docY !== null) {
         requestAnimationFrame(() => {
-          const targetTop = scrollToAnchor(initHash, false);
+          const targetTop = scrollToAnchor(initHash, false, docY);
           if (targetTop !== null) armAnchorLock(initHash, targetTop, false);
           scheduleSync(false, true);
         });
@@ -503,11 +473,5 @@
     scheduleSync(false, true);
   }
 
-  if (window.document$ && typeof window.document$.subscribe === "function") {
-    window.document$.subscribe(init);
-  } else if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init, { once: true });
-  } else {
-    init();
-  }
+  window.document$.subscribe(init);
 })();

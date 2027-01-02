@@ -1,8 +1,8 @@
 /**
  * Mermaid 统一样式表与培养方案卡片样式
  * ===================================
- * 集中管理 .mermaid 平铺容器、流程图主题变量（--fc-*，穿透 Shadow DOM 与内联 SVG 实现明暗零重绘切换）、
- * 多阶段学习路径图卡片样式，以及培养方案阶段导览与课程卡片样式。
+ * 集中管理 .mermaid 平铺容器、流程图主题变量（--fc-*，通过继承穿透 Shadow DOM 驱动明暗零重绘切换）、
+ * 以及培养方案阶段导览与课程卡片样式。
  *
  * 注意：不修改 MkDocs Material 的全局主布局与左右侧边栏（.md-main__inner / .md-sidebar--*），
  * 所有样式严格限定在图表与 .plan-* 元素内部，避免覆盖全站正常侧边栏。
@@ -29,16 +29,16 @@
   --fc-badge-bd: 22%;
 
   /* 10 阶段柔和强调色（低饱和高辨识度） */
-  --fc-1: #c2415d;  --fc-1-rgb: 194, 65, 93;
-  --fc-2: #4f46e5;  --fc-2-rgb: 79, 70, 229;
-  --fc-3: #1d6fa5;  --fc-3-rgb: 29, 111, 165;
-  --fc-4: #0f8a7e;  --fc-4-rgb: 15, 138, 126;
-  --fc-5: #c27316;  --fc-5-rgb: 194, 115, 22;
-  --fc-6: #6d4ce6;  --fc-6-rgb: 109, 76, 230;
-  --fc-7: #15865e;  --fc-7-rgb: 21, 134, 94;
-  --fc-8: #1b7fa8;  --fc-8-rgb: 27, 127, 168;
-  --fc-9: #8642c4;  --fc-9-rgb: 134, 66, 196;
-  --fc-10: #be346d; --fc-10-rgb: 190, 52, 109;
+  --fc-1: #c2415d;
+  --fc-2: #4f46e5;
+  --fc-3: #1d6fa5;
+  --fc-4: #0f8a7e;
+  --fc-5: #c27316;
+  --fc-6: #6d4ce6;
+  --fc-7: #15865e;
+  --fc-8: #1b7fa8;
+  --fc-9: #8642c4;
+  --fc-10: #be346d;
 }
 
 [data-md-color-scheme="slate"] {
@@ -61,16 +61,16 @@
   --fc-badge-mix: 16%;
   --fc-badge-bd: 34%;
 
-  --fc-1: #f2849e;  --fc-1-rgb: 242, 132, 158;
-  --fc-2: #8b95fa;  --fc-2-rgb: 139, 149, 250;
-  --fc-3: #52aef0;  --fc-3-rgb: 82, 174, 240;
-  --fc-4: #34c9ba;  --fc-4-rgb: 52, 201, 186;
-  --fc-5: #ebb04a;  --fc-5-rgb: 235, 176, 74;
-  --fc-6: #ab91fb;  --fc-6-rgb: 171, 145, 251;
-  --fc-7: #3cc98a;  --fc-7-rgb: 60, 201, 138;
-  --fc-8: #4ec0e8;  --fc-8-rgb: 78, 192, 232;
-  --fc-9: #c48cf2;  --fc-9-rgb: 196, 140, 242;
-  --fc-10: #f082b4; --fc-10-rgb: 240, 130, 180;
+  --fc-1: #f2849e;
+  --fc-2: #8b95fa;
+  --fc-3: #52aef0;
+  --fc-4: #34c9ba;
+  --fc-5: #ebb04a;
+  --fc-6: #ab91fb;
+  --fc-7: #3cc98a;
+  --fc-8: #4ec0e8;
+  --fc-9: #c48cf2;
+  --fc-10: #f082b4;
 }
 
 /* 取消内嵌窗口与内部滚动区域，让所有 Mermaid 图表直接在正文栏内自然平铺展开 */
@@ -95,20 +95,11 @@
 
 /* 多阶段平铺学习路径图：适应正文栏宽度，无内嵌窗口与内部滚动条 */
 .mermaid.mermaid-stage-grid {
-  display: block;
-  width: 100%;
-  max-width: 100%;
   margin: 0.4rem 0 1.4rem;
-  overflow: visible;
 }
 
 .mermaid.mermaid-stage-grid > svg {
-  display: block;
   width: auto;
-  height: auto;
-  max-width: 100%;
-  margin: 0 auto;
-  overflow: visible;
 }
 
 /* ===== 培养方案页面排版（仅作用于正文内容元素，完全保留全局左右侧边栏） ===== */
@@ -135,14 +126,14 @@
   position: relative;
   width: 1px;
   height: 0;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
+  margin: 0;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-  font-size: 0 !important;
-  line-height: 0 !important;
+  font-size: 0;
+  line-height: 0;
   pointer-events: none;
   scroll-margin-top: 5.5rem;
 }
@@ -154,21 +145,6 @@
   border-radius: 10px;
   scroll-margin-top: 5.5rem;
   transition: box-shadow .25s ease;
-}
-
-@keyframes planTargetPulse {
-  0% {
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--s-accent) 52%, transparent);
-    background: color-mix(in srgb, var(--s-accent) 6%, transparent);
-  }
-  100% {
-    box-shadow: 0 0 0 0 transparent;
-    background: transparent;
-  }
-}
-
-.plan-stage.is-target-pulse {
-  animation: planTargetPulse 1.4s ease-out;
 }
 
 .plan-stage-head {
@@ -202,11 +178,11 @@
 }
 
 .md-content__inner .plan-stage-title .plan-stage-heading {
-  margin: 0 !important;
-  font-size: 1.06rem !important;
-  font-weight: 600 !important;
-  color: var(--fc-fg) !important;
-  line-height: 1.4 !important;
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 600;
+  color: var(--fc-fg);
+  line-height: 1.4;
 }
 
 .plan-stage-meta {
@@ -268,11 +244,11 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  margin: 0 0 2px !important;
-  font-size: 0.96rem !important;
-  font-weight: 600 !important;
-  color: var(--fc-fg) !important;
-  line-height: 1.4 !important;
+  margin: 0 0 2px;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--fc-fg);
+  line-height: 1.4;
 }
 
 .plan-course-name::before {
@@ -304,148 +280,9 @@
 }
 
 .md-content__inner .plan-course-row p {
-  margin: 0 !important;
-  font-size: 0.84rem !important;
-  line-height: 1.65 !important;
-  color: var(--fc-fg) !important;
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.65;
+  color: var(--fc-fg);
   opacity: 0.88;
-}
-
-/* ===== 平铺学习路径图 SVG 内部样式（穿透 Shadow DOM，由 --fc-* 驱动明暗切换） ===== */
-.fc-stage,
-.fc-node {
-  --s-accent: var(--fc-accent);
-  --s-rgb: 109, 76, 230;
-}
-
-.fc-stage-rect {
-  fill: color-mix(in srgb, var(--s-accent) var(--fc-cluster-mix), var(--fc-surface));
-  stroke: color-mix(in srgb, var(--s-accent) var(--fc-cluster-bd), transparent);
-  stroke-width: 1px;
-  transition: stroke .25s ease, stroke-width .25s ease;
-}
-
-@keyframes fcStagePulse {
-  0% {
-    stroke: var(--s-accent);
-    stroke-width: 2.4px;
-  }
-  70% {
-    stroke: var(--s-accent);
-    stroke-width: 1.8px;
-  }
-  100% {
-    stroke: color-mix(in srgb, var(--s-accent) var(--fc-cluster-bd), transparent);
-    stroke-width: 1px;
-  }
-}
-
-.fc-stage.is-target-pulse .fc-stage-rect {
-  animation: fcStagePulse 1.4s ease-out;
-}
-
-.fc-stage-divider {
-  stroke: color-mix(in srgb, var(--s-accent) 16%, transparent);
-  stroke-width: 1px;
-}
-
-.fc-stage-badge {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--s-accent) var(--fc-badge-mix), var(--fc-card));
-  border: 1px solid color-mix(in srgb, var(--s-accent) var(--fc-badge-bd), transparent);
-  color: var(--s-accent);
-  font-weight: 600;
-  box-sizing: border-box;
-}
-
-.fc-stage-title-text {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  white-space: nowrap;
-  color: var(--fc-fg);
-  font-weight: 600;
-  box-sizing: border-box;
-}
-
-.fc-edge-in {
-  fill: none;
-  stroke: var(--s-accent);
-  stroke-width: 1.75px;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.92;
-}
-
-.fc-edge-cross {
-  fill: none;
-  stroke: var(--fc-line);
-  stroke-width: 1.55px;
-  stroke-dasharray: 4.5 3;
-  stroke-linecap: round;
-  opacity: 0.92;
-}
-
-.fc-node-rect {
-  fill: var(--fc-card);
-  stroke: color-mix(in srgb, var(--s-accent) var(--fc-node-bd), var(--fc-border));
-  stroke-width: 1px;
-  transition: fill .15s ease, stroke .15s ease;
-}
-
-.fc-node:hover .fc-node-rect {
-  fill: color-mix(in srgb, var(--s-accent) 7%, var(--fc-card));
-  stroke: var(--s-accent);
-  stroke-width: 1.5px;
-}
-
-.fc-node-label {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  color: var(--fc-fg);
-  box-sizing: border-box;
-}
-
-.fc-node-label span {
-  display: block;
-  white-space: nowrap;
-}
-
-.fc-el-cross,
-.fc-el-in {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  white-space: nowrap;
-  border-radius: 5px;
-  padding: 0 4px;
-  box-sizing: border-box;
-}
-
-.fc-el-cross {
-  background: var(--fc-pill-bg);
-  border: 1px solid var(--fc-pill-bd);
-  color: var(--fc-pill-fg);
-}
-
-.fc-el-in {
-  background: color-mix(in srgb, var(--s-accent) var(--fc-badge-mix), var(--fc-card));
-  border: 1px solid color-mix(in srgb, var(--s-accent) 45%, transparent);
-  color: var(--s-accent);
 }

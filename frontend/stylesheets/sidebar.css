@@ -7,19 +7,14 @@
  *   3. 鼠标点击侧边栏链接后立即清除焦点样式，避免旧项高亮残留。
  */
 
-:root,
-[data-md-color-scheme="default"] {
+:root {
   --sb-active-color: #e92063;
   --sb-hover-bg: rgba(233, 32, 99, 0.08);
-  --sb-hover-color: var(--md-default-fg-color);
-  --sb-passed-color: var(--md-default-fg-color--light);
 }
 
 [data-md-color-scheme="slate"] {
   --sb-active-color: #f26d98;
   --sb-hover-bg: rgba(242, 109, 152, 0.13);
-  --sb-hover-color: var(--md-default-fg-color);
-  --sb-passed-color: var(--md-default-fg-color--light);
 }
 
 /* 左右侧边栏链接基础过渡 */
@@ -31,13 +26,13 @@
 /* 已滚动经过的目录项：柔和置灰，不抢占当前激活的亮樱花色 */
 .md-sidebar .md-nav__link--passed:not(.md-nav__link--active),
 .md-sidebar .md-nav__link--passed:not(.md-nav__link--active) code {
-  color: var(--sb-passed-color);
+  color: var(--md-default-fg-color--light);
 }
 
 /* 非激活项悬停：柔和底色提示，不覆盖成与激活项相同的亮粉色，也绝不出现紫色 */
 .md-sidebar .md-nav__link[href]:not(.md-nav__link--active):not(.md-nav__item--active > .md-nav__link):hover,
 .md-sidebar .md-nav__link[for]:not(.md-nav__link--active):hover {
-  color: var(--sb-hover-color);
+  color: var(--md-default-fg-color);
   background-color: var(--sb-hover-bg);
 }
 
@@ -64,18 +59,9 @@
   background-color: transparent;
 }
 
-.md-sidebar .md-sidebar--secondary .md-nav--secondary .md-nav__item .md-nav__link--active {
-  font-weight: 600;
-}
-
-/* 仅键盘 Tab 导航（:focus-visible）显示清晰樱花色轮廓 */
-.md-sidebar .md-nav__link[href]:focus-visible {
-  outline: 2px solid var(--sb-active-color);
-  outline-offset: 2px;
-}
-
-/* 右侧目录当前激活项轻量樱花色底衬，提升单激活项辨识度（左右两栏统一视觉语言） */
+/* 右侧目录当前激活项：加粗并配轻量樱花色底衬，提升单激活项辨识度（左右两栏统一视觉语言） */
 .md-sidebar--secondary .md-nav--secondary .md-nav__item .md-nav__link--active {
+  font-weight: 600;
   background-color: color-mix(in srgb, var(--sb-active-color) 9%, transparent);
   padding-left: 0.35rem;
   margin-left: -0.35rem;
