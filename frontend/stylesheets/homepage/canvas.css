@@ -24,6 +24,18 @@ body:has(.nmd-home) .md-content__inner > h1 {
   display: grid;
   grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
   align-items: start;
+  /* 主页文字排版变量：正文 / 标题 / 图注集中管理，作用域限定 .nmd-home */
+  --nmd-body-size: 18px;
+  --nmd-body-weight: 400;
+  --nmd-body-line-height: 1.75;
+  --nmd-para-before: 0.5rem;
+  --nmd-para-after: 0.4rem;
+  --nmd-heading-size: 25px;
+  --nmd-heading-weight: 300;
+  --nmd-heading-line-height: 1.4;
+  --nmd-heading-before: 0;
+  --nmd-heading-after: 0.6rem;
+  --nmd-caption-size: 0.72rem;
 }
 
 /* 画布钉在视口左侧、占满整屏；导航栏叠在其上方。
@@ -55,28 +67,6 @@ body:has(.nmd-home) .md-content__inner > h1 {
   min-height: 100vh;
   flex-direction: column;
   justify-content: center;
-}
-
-/* ===== 主页文字排版规范：所有参数集中在此，便于统一调整 =====
-   字体族沿用 extra.css :root 的 --md-text-font，不重复定义。
-   作用域限定 .nmd-home，只影响主页，不污染其他页面。
-   正文取较宽松的字号 / 行高 / 段距，风格与此前版本一致，
-   但以变量统一约束全站，各章节不再单独设置。 */
-.nmd-home {
-  /* 正文：字号 / 字重 / 行高，以及段前段后间距 */
-  --nmd-body-size: 18px;
-  --nmd-body-weight: 400;
-  --nmd-body-line-height: 1.75;
-  --nmd-para-before: 0.5rem;
-  --nmd-para-after: 0.4rem;
-  /* 标题层级：字号 / 字重 / 行高，以及标题上下间距 */
-  --nmd-heading-size: 25px;
-  --nmd-heading-weight: 300;
-  --nmd-heading-line-height: 1.4;
-  --nmd-heading-before: 0;
-  --nmd-heading-after: 0.6rem;
-  /* 图注字号，随正文体系一并集中管理 */
-  --nmd-caption-size: 0.72rem;
 }
 
 /* 全站章节的正文与标题统一套用上面变量，不再按章节单独覆盖 */

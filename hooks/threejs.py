@@ -15,23 +15,20 @@ from pathlib import Path
 from mkdocs.exceptions import PluginError
 
 # 源路径相对 node_modules/three/，目标路径相对 site/javascripts/vendor/three/
-#
-# 升级到 three >= 0.167 时 build/ 会多出 three.core.js（three.module.js 只是
-# 再导出它），必须把 "build/three.core.js" 加进来，否则远端拿不到核心模块。
+# （Draco 解码器放在 frontend/javascripts/homepage/draco/，由 hooks/frontend.py 注入）
 FILES = (
-    "build/three.module.js",                    # importmap 的 "three"
-    "examples/jsm/controls/OrbitControls.js",   # importmap 的 "three/addons/"
-    "examples/jsm/objects/Reflector.js",
-    "examples/jsm/utils/BufferGeometryUtils.js",
-    "examples/jsm/loaders/GLTFLoader.js",       # 加载主页 R1.glb
+    "build/three.module.js",                  # importmap 的 "three"
+    "examples/jsm/utils/BufferGeometryUtils.js",  # GLTFLoader 内部依赖
+    "examples/jsm/loaders/GLTFLoader.js",     # 加载主页 R1.glb
     "examples/jsm/loaders/DRACOLoader.js",
-    # Draco 解码器（DRACOLoader.setDecoderPath 指到该目录）
-    "examples/jsm/libs/draco/gltf/draco_decoder.js",
-    "examples/jsm/libs/draco/gltf/draco_decoder.wasm",
-    "examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js",
 )
 
 VENDOR_SUBDIR = Path("javascripts") / "vendor" / "three"
+
+
+def _project_root(config) -> Path:
+    config_file = getattr(config, "config_file_path", None)
+    return Path(config_file).resolve().parent if config_file else Path.cwd()
 
 
 def _three_version(src_root: Path) -> str:
@@ -53,8 +50,7 @@ def _copy_if_changed(src: Path, dst: Path) -> bool:
 
 def on_post_build(config, **kwargs):
     site_dir = Path(config["site_dir"]).resolve()
-    config_file = getattr(config, "config_file_path", None)
-    project_root = Path(config_file).resolve().parent if config_file else Path.cwd()
+    project_root = _project_root(config)
     src_root = project_root / "node_modules" / "three"
 
     if not (src_root / "build" / "three.module.js").is_file():

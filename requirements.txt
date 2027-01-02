@@ -3,7 +3,7 @@
 # 远端 Cloudflare Pages：pip install -r requirements.txt && npm ci && mkdocs build
 #
 # 注意：本文件只写 Python 包。Node 侧的依赖（three 等）写在 package.json，
-# 由 npm 管理，构建期由 hooks/vendor_three.py 注入 docs/ → site/。
+# 由 npm 管理，构建期由 hooks/frontend.py 与 hooks/threejs.py 注入 site/。
 # 不要把 node.js / npm 包写进本文件——pip 装不了它们。
 # =============================================================
 

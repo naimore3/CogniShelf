@@ -50,7 +50,6 @@ async function loadRoom() {
       const texture = await textureLoader.loadAsync(BASE_URL + "textures/" + file);
       texture.flipY = false; // glTF 的 UV 原点在左上
       texture.colorSpace = THREE.SRGBColorSpace; // 烘焙图是 sRGB 编码
-      texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
       texture.anisotropy = MAX_ANISOTROPY;
       texture.needsUpdate = true;
 
@@ -92,18 +91,15 @@ function readTexture(texture) {
   context.drawImage(image, 0, 0);
   const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
 
-  // 这张贴图 flipY=false：图像第 v*H 行对应 UV 的 v；flipY=true 时是 (1-v)*H。
-  // 若一律按 (1-v) 换算会把纹理涂到镜像位置，误伤别的物体。
-  const yOf = (v) => (texture.flipY ? 1 - v : v);
-
+  // 烘焙贴图固定 flipY=false：图像第 v*H 行对应 UV 的 v；若按 (1-v) 换算会涂到镜像位置。
   return {
     canvas,
     context,
-    row: (v) => yOf(v) * canvas.height,
+    row: (v) => v * canvas.height,
     sample(u, v) {
       // 与贴图的 ClampToEdgeWrapping 一致：UV 越界时取边缘纹素
       const x = Math.round(Math.min(1, Math.max(0, u)) * (canvas.width - 1));
-      const y = Math.round(Math.min(1, Math.max(0, yOf(v))) * (canvas.height - 1));
+      const y = Math.round(Math.min(1, Math.max(0, v)) * (canvas.height - 1));
       const i = (y * canvas.width + x) * 4;
       return [data[i], data[i + 1], data[i + 2]];
     },
@@ -201,7 +197,7 @@ const GLASS_PARTS = {
  * depthWrite=false 避免玻璃之间/玻璃与室内物体的深度遮挡异常。
  */
 function createGlassMaterial() {
-  const material = new THREE.ShaderMaterial({
+  return new THREE.ShaderMaterial({
     name: "BAKED_GLASS",
     transparent: true,
     depthWrite: false,
@@ -234,7 +230,6 @@ function createGlassMaterial() {
       }
     `,
   });
-  return material;
 }
 
 /** 把 [start,start+count) 的三角形原位复制成独立几何（顶点逐字节复用，形状不变）。 */
@@ -388,6 +383,5 @@ export async function loadModel() {
     material.color.setScalar(AMBIENT_BOOST);
   }
 
-  root.updateMatrixWorld(true);
   return normalize(root);
 }

@@ -48,7 +48,6 @@ theme:
     - navigation.instant
     - navigation.tabs
     - navigation.tabs.sticky # 固定导航栏与标签栏，滚动时不收起
-    # - navigation.expand
     - navigation.path
     - navigation.top
     - navigation.indexes
@@ -368,4 +367,4 @@ extra_css:
   - stylesheets/extra.css
   - stylesheets/sidebar.css     # 全局侧边栏统一样式（浅/深色统一樱花色高亮）
   - stylesheets/mermaid.css     # Mermaid 容器、流程图主题变量与培养方案卡片样式（不涉及侧边栏）
-  - stylesheets/homepage/canvas.css  # 主页左右分栏 + 左侧 sticky 画布（仅主页结构命中）
+  - stylesheets/homepage/canvas.css  # 主页左右分栏 + 左侧 fixed 画布（仅主页结构命中）

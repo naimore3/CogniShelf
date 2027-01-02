@@ -20,7 +20,6 @@
 
   /** 注入 three 裸导入符 → vendored 模块路径的 importmap（换页不执行内联脚本）。 */
   function ensureImportMap() {
-    if (document.querySelector('script[type="importmap"]')) return;
     var map = document.createElement("script");
     map.type = "importmap";
     map.textContent = JSON.stringify({

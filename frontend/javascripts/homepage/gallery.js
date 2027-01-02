@@ -8,9 +8,7 @@
   var INTERVAL = 4000; // 自动切换间隔（毫秒）
   var timers = new Set(); // 存活轮播的定时器 id，换页时统一清理
 
-  var reducedMotion =
-    window.matchMedia &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function initGallery(gallery) {
     var slides = gallery.querySelectorAll(".nmd-slide");
@@ -68,12 +66,10 @@
     gallery.addEventListener("mouseleave", play);
 
     // 滚出视口暂停、回到视口恢复，避免看不见的空转
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (entries) {
-        if (entries[0].isIntersecting) play();
-        else stop();
-      }).observe(gallery);
-    }
+    new IntersectionObserver(function (entries) {
+      if (entries[0].isIntersecting) play();
+      else stop();
+    }).observe(gallery);
     play();
   }
 
