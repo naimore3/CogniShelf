@@ -359,12 +359,12 @@ extra_javascript:
   - javascripts/homepage/homepage-lifecycle.js # 主页 3D 画布生命周期（instant navigation 下按需绑定/停机）
   - javascripts/homepage/gallery.js # 主页图片自动轮播（家乡、日常两节共用，instant navigation 下随 document$ 装配）
   - javascripts/sidebar.js      # 全局侧边栏导航与滚动高亮统一管理
-  - javascripts/mermaid.mjs     # Mermaid 统一加载器（含 mindmap 配色与多阶段学习路径整行卡片渲染）
+  - javascripts/mermaid.mjs     # Mermaid 统一加载器与图表渲染（mindmap 配色与流程图平铺渲染）
   - javascripts/mathjax.js         # MathJax 数学公式配置
   - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
 
 extra_css:
   - stylesheets/extra.css
   - stylesheets/sidebar.css     # 全局侧边栏统一样式（浅/深色统一樱花色高亮）
-  - stylesheets/mermaid.css     # Mermaid 容器、流程图主题变量与培养方案卡片样式（不涉及侧边栏）
+  - stylesheets/mermaid.css     # Mermaid 容器与流程图主题变量样式
   - stylesheets/homepage/canvas.css  # 主页左右分栏 + 左侧 fixed 画布（仅主页结构命中）

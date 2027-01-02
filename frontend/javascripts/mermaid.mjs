@@ -1,9 +1,9 @@
 /**
  * Mermaid 统一加载器、主题配置与平铺流程图渲染器
- * ==================================================
+ * ==============================================
  * 单文件整合 Mermaid 全部前端逻辑，无内嵌滚动视口窗口：
  *   1. 思维导图（mindmap）：DeepSeek 12 色循环配色与 Shadow DOM 修正；
- *   2. 纯阶段内学习路径流程图（含 subgraph 且节点归属阶段、无跨阶段连线）：
+ *   2. 纯阶段内多阶段流程图（含 subgraph 且节点归属阶段、无跨阶段连线）：
  *      按页面正文实际字号直接平铺全页展开，无连线遮挡；
  *   3. 普通流程图及含跨阶段连线的流程图（flowchart / graph）：
  *      按正文字号紧凑渲染、居中对齐、无内嵌窗口，配色由 mermaid.css 的 --fc-* 变量驱动；
@@ -58,7 +58,9 @@ function getMode() {
 }
 
 function getBodyFontSize() {
-  const el = document.querySelector(".md-content__inner p, .md-content__inner li")
+  const el = document.querySelector(
+    ".md-content__inner > p, .md-content__inner > ul > li, .md-content__inner > ol > li, .md-content__inner.md-typeset"
+  )
   const fs = el ? parseFloat(getComputedStyle(el).fontSize) : 16
   return Number.isFinite(fs) && fs >= 14 ? fs : 16
 }
@@ -362,7 +364,7 @@ function layoutStageFullRow(stage, graph, bodyFontSize, targetCardW, metrics) {
     return rb.h
   }
 
-  // 模式 1：多分支中枢 + 外部前置课指向共享子课（如阶段六：临床诊断学 5 分支 + 外科学总论->外科学）
+  // 模式 1：多分支中枢 + 外部前置节点指向共享子节点
   const bigHub = comps.length === 1 ? topo.roots.find((r) => succs.get(r).length >= 4) : null
   let handled = false
 
@@ -518,7 +520,7 @@ function layoutStageFullRow(stage, graph, bodyFontSize, targetCardW, metrics) {
     }
   }
 
-  // 模式 2：单一 2 父汇聚 1 子结构（如阶段二：医学细胞生物学 + 系统解剖学 -> 组织学与胚胎学）
+  // 模式 2：双父汇聚单子结构
   if (!handled && ids.length === 3 && topo.roots.length === 2) {
     const child = ids.find((id) => preds.get(id).length === 2 && succs.get(id).length === 0)
     if (child && topo.roots.every((r) => succs.get(r).length === 1 && succs.get(r)[0] === child)) {
@@ -560,7 +562,7 @@ function layoutStageFullRow(stage, graph, bodyFontSize, targetCardW, metrics) {
     }
   }
 
-  // 模式 3：单根分两路（一路直连叶子，一路两课链）（如阶段四）
+  // 模式 3：单根双分支（一路直连叶子，一路两点链）
   if (!handled && ids.length === 4 && topo.roots.length === 1) {
     const r = topo.roots[0]
     const ch = succs.get(r)
@@ -624,7 +626,7 @@ function layoutStageFullRow(stage, graph, bodyFontSize, targetCardW, metrics) {
     }
   }
 
-  // 模式 4：2 连通分量（一条两课链 + 一个一分为二树）（如阶段五）
+  // 模式 4：双连通分量（一条两点链 + 一个单根双叶分叉）
   if (!handled && comps.length === 2) {
     const chainComp = comps.find((c) => c.isLinearChain && c.ids.length === 2)
     const splitComp = comps.find((c) => c !== chainComp && c.ids.length === 3 && c.roots.length === 1 && succs.get(c.roots[0]).length === 2 && succs.get(c.roots[0]).every((x) => succs.get(x).length === 0))
@@ -681,7 +683,7 @@ function layoutStageFullRow(stage, graph, bodyFontSize, targetCardW, metrics) {
     }
   }
 
-  // 模式 5：2 条独立两课链（如阶段一、阶段三）
+  // 模式 5：双连通分量且均为两点链
   if (!handled && comps.length === 2 && comps.every((c) => c.isLinearChain && c.ids.length === 2)) {
     handled = true
     const chA = buildChainOrder(comps[0].ids, preds, succs)
@@ -703,14 +705,14 @@ function layoutStageFullRow(stage, graph, bodyFontSize, targetCardW, metrics) {
     }
   }
 
-  // 模式 6：多连通分量组合（含长链 / 分叉树 / 短链 / 独立课，如阶段七、阶段八、阶段九）
+  // 模式 6：多连通分量组合（长链 / 分叉树 / 短链 / 独立节点）
   if (!handled && comps.length >= 2) {
     const longChains = comps.filter((c) => c.isLinearChain && c.ids.length >= 3)
     const shortChains = comps.filter((c) => c.isLinearChain && c.ids.length === 2)
     const singles = comps.filter((c) => c.isSingle)
     const otherComps = comps.filter((c) => !longChains.includes(c) && !shortChains.includes(c) && !singles.includes(c))
 
-    // 子模式 6A：两课链 + 独立课（如阶段八）
+    // 子模式 6A：两条两点链 + 两个独立节点
     if (longChains.length === 0 && otherComps.length === 0 && shortChains.length === 2 && singles.length === 2) {
       handled = true
       const ch0 = buildChainOrder(shortChains[0].ids, preds, succs)
@@ -728,7 +730,7 @@ function layoutStageFullRow(stage, graph, bodyFontSize, targetCardW, metrics) {
       const row2H = placeRowCenteredIn(singleIds, bodyW, row1H + bandGap, singleGap)
       bodyH = row1H + bandGap + row2H
     }
-    // 子模式 6B：两条两课链 + 3 门以上独立课（如阶段九）
+    // 子模式 6B：两条两点链 + 三个以上独立节点
     else if (longChains.length === 0 && otherComps.length === 0 && shortChains.length === 2 && singles.length >= 3) {
       handled = true
       const singleIds = singles.map((c) => c.ids[0])
@@ -745,7 +747,7 @@ function layoutStageFullRow(stage, graph, bodyFontSize, targetCardW, metrics) {
       const h3 = placeRowCenteredIn(ch1, bodyW, h1 + bandGap + h2 + chainGapY, arrowX)
       bodyH = h1 + bandGap + h2 + chainGapY + h3
     }
-    // 子模式 6C：长链 + 四节点分叉树 + 短链 + 独立课（如阶段七）
+    // 子模式 6C：长链 + 四节点分叉树 + 两点链 + 独立节点
     else if (longChains.length >= 1 && otherComps.length === 1) {
       const treeComp = otherComps[0]
       const tr = treeComp.roots[0]
@@ -833,12 +835,12 @@ function layoutStageFullRow(stage, graph, bodyFontSize, targetCardW, metrics) {
       if (c.isSingle || c.isLinearChain) simpleComps.push(c)
       else complexComps.push(c)
     }
-    const planRows = []
+    const rowPlans = []
     let pendingSingles = []
     const flushSingles = () => {
       if (!pendingSingles.length) return
       const rb = measureRowBox(pendingSingles, nodePos, sepX)
-      planRows.push({ ids: pendingSingles, gap: pendingSingles.length === 1 ? 0 : sepX, h: rb.h, w: rb.w })
+      rowPlans.push({ ids: pendingSingles, gap: pendingSingles.length === 1 ? 0 : sepX, h: rb.h, w: rb.w })
       pendingSingles = []
     }
     for (const c of simpleComps) {
@@ -848,7 +850,7 @@ function layoutStageFullRow(stage, graph, bodyFontSize, targetCardW, metrics) {
         flushSingles()
         const order = buildChainOrder(c.ids, preds, succs)
         const rb = measureRowBox(order, nodePos, arrowX)
-        planRows.push({ ids: order, gap: arrowX, h: rb.h, w: rb.w })
+        rowPlans.push({ ids: order, gap: arrowX, h: rb.h, w: rb.w })
       }
     }
     flushSingles()
@@ -871,12 +873,12 @@ function layoutStageFullRow(stage, graph, bodyFontSize, targetCardW, metrics) {
         if (!r.length) return
         const gap = r.length === 1 ? 0 : arrowX
         const rb = measureRowBox(r, nodePos, gap)
-        planRows.push({ ids: r, gap, h: rb.h, w: rb.w, isComplex: true })
+        rowPlans.push({ ids: r, gap, h: rb.h, w: rb.w, isComplex: true })
       })
     }
-    bodyW = Math.max(200, ...planRows.map((r) => r.w))
+    bodyW = Math.max(200, ...rowPlans.map((r) => r.w))
     let curY = 0
-    for (const r of planRows) {
+    for (const r of rowPlans) {
       placeRowCenteredIn(r.ids, bodyW, curY, r.gap)
       curY += r.h + (r.isComplex ? nodeGapY : bandGap)
     }
@@ -1320,10 +1322,6 @@ ${s} .fc-stage>rect{fill:color-mix(in srgb,var(--s-accent) var(--fc-cluster-mix)
 ${s} .fc-node rect.basic.label-container{fill:var(--fc-card)!important;stroke:color-mix(in srgb,var(--s-accent) var(--fc-node-bd),transparent)!important;stroke-width:1.45px!important}
 ${s} .fc-node .label,${s} .fc-node .label div,${s} .fc-node .nodeLabel,${s} .fc-node .nodeLabel p{color:var(--fc-fg)!important;fill:var(--fc-fg)!important;font-weight:500!important}
 ${s} .fc-node:hover rect.basic.label-container{fill:color-mix(in srgb,var(--s-accent) 7%,var(--fc-card))!important;stroke:var(--s-accent)!important;stroke-width:1.7px!important}
-${s} .fc-node-lab rect.basic.label-container{fill:color-mix(in srgb,var(--s-accent) 12%,var(--fc-card))!important;stroke:color-mix(in srgb,var(--s-accent) 80%,transparent)!important;stroke-dasharray:4 2.5}
-${s} .fc-node-lab .nodeLabel p{font-weight:600!important}
-${s} .fc-node-accent rect.basic.label-container{fill:var(--s-accent)!important;stroke:var(--s-accent)!important;stroke-width:1.8px!important}
-${s} .fc-node-accent .label,${s} .fc-node-accent .label div,${s} .fc-node-accent .nodeLabel,${s} .fc-node-accent .nodeLabel p{color:#fff!important;fill:#fff!important;font-weight:700!important}
 ${s} .fc-edge-in{stroke:var(--s-accent,var(--fc-accent))!important}
 ${s} .fc-edge-cross{stroke:var(--fc-line)!important;stroke-dasharray:4.5 3;opacity:.92}
 ${s} .marker path,${s} .arrowMarkerPath{fill:context-stroke!important;stroke:context-stroke!important}
@@ -1393,7 +1391,6 @@ function enhanceFlowchartSvg(svgText, id, sourceText, bodyFontSize) {
 
 const originalInit = mermaid.initialize.bind(mermaid)
 const originalRender = mermaid.render.bind(mermaid)
-const stagePulseTimers = new WeakMap()
 
 mermaid.initialize = (config) => {
   originalInit(config)
@@ -1428,19 +1425,19 @@ mermaid.render = async (id, text, container) => {
     if (isStageGrid) {
       host.classList.add("mermaid-stage-grid")
       host.dataset.mermaidStages = JSON.stringify(stageMeta)
-      host.addEventListener("cognishelf:mermaid-highlight", (e) => {
-        const idx = e.detail?.stageIndex
+      let pulseTimer = 0
+      host.highlightMermaidStage = (idx) => {
         if (!idx || !shadowRoot) return
         const g = shadowRoot.querySelector(`.fc-stage[data-stage-index="${idx}"]`)
         if (!g) return
-        clearTimeout(stagePulseTimers.get(g))
+        clearTimeout(pulseTimer)
         g.classList.remove("is-target-pulse")
         void g.getBoundingClientRect()
         g.classList.add("is-target-pulse")
-        stagePulseTimers.set(g, setTimeout(() => g.classList.remove("is-target-pulse"), 1400))
-      })
+        pulseTimer = setTimeout(() => g.classList.remove("is-target-pulse"), 1400)
+      }
       requestAnimationFrame(() => {
-        host.dispatchEvent(new CustomEvent("cognishelf:mermaid-rendered", { bubbles: true }))
+        host.dispatchEvent(new CustomEvent("mermaid:rendered", { bubbles: true, detail: { stages: stageMeta } }))
       })
     }
     if (kind === "mindmap") {
@@ -1453,7 +1450,7 @@ mermaid.render = async (id, text, container) => {
 window.mermaid = mermaid
 mermaid.initialize({ startOnLoad: false, securityLevel: "loose" })
 
-// 明暗切换：所有流程图与课程卡片由 --fc-* CSS 变量即时生效、零重绘；仅按需重绘 mindmap
+// 明暗切换：所有流程图由 --fc-* CSS 变量即时生效、零重绘；仅按需重绘 mindmap
 function onSchemeMutated() {
   const next = getMode()
   if (next === currentMode) return

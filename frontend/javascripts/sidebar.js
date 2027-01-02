@@ -3,7 +3,7 @@
  * =================================
  * 全站统一接管左侧导航栏（.md-sidebar--primary）与右侧目录栏（.md-sidebar--secondary）的交互与状态：
  *   1. 点击侧边栏链接后立即释放焦点，避免点击焦点残留为紫色或其他旧高亮；
- *   2. 统一处理页内锚点点击平滑滚动（含隐藏目录锚点与带阶段坐标的 Mermaid 图内锚点）；
+ *   2. 统一处理页内锚点点击平滑滚动；
  *   3. 全站统一计算右侧目录滚动追踪状态，并通过 MutationObserver 防止主题内置异步监听冲突：
  *      任意时刻仅高亮当前唯一阅读位置，上下滚动离开当前区域或回到顶部时旧高亮立即消退。
  */
@@ -18,8 +18,6 @@
   let rafPending = false;
   let settleTimer = 0;
   let arrivalTimer = 0;
-  let diagramObserver = null;
-  let observedDiagram = null;
   let tocObserver = null;
   let navStates = new Map(); // tocNav -> { entries, activeIndex }
   let reconciling = false;
@@ -48,50 +46,12 @@
     return getHeaderBottom() + 16;
   }
 
-  function getStageDiagramHost() {
-    return document.querySelector(".mermaid.mermaid-stage-grid");
-  }
-
-  function parseDiagramStageMap(host) {
-    if (!host || !host.dataset.mermaidStages) return null;
-    try {
-      const list = JSON.parse(host.dataset.mermaidStages);
-      if (!Array.isArray(list)) return null;
-      const map = new Map();
-      for (const item of list) {
-        if (item && typeof item.index === "number") map.set(item.index, item);
-      }
-      return map;
-    } catch {
-      return null;
-    }
-  }
-
-  function getAnchorDocY(hash, diagramHost, stageMap) {
+  function getAnchorDocY(hash) {
     const id = decodeURIComponent(hash.replace(/^#/, ""));
     if (!id) return null;
-
-    const pm = id.match(/^path-stage-(\d+)$/);
-    if (pm && diagramHost && stageMap) {
-      const idx = parseInt(pm[1], 10);
-      const meta = stageMap.get(idx);
-      if (meta) {
-        const rect = diagramHost.getBoundingClientRect();
-        if (rect.height > 0 && meta.svgH > 0) {
-          const scaleY = rect.height / Math.max(1, meta.svgH);
-          return rect.top + window.scrollY + meta.y * scaleY;
-        }
-      }
-    }
-
     const el = document.getElementById(id);
     if (!el || !el.isConnected) return null;
     return el.getBoundingClientRect().top + window.scrollY;
-  }
-
-  function getDocY(hash) {
-    const diagramHost = getStageDiagramHost();
-    return getAnchorDocY(hash, diagramHost, parseDiagramStageMap(diagramHost));
   }
 
   function blurSidebarFocus() {
@@ -101,13 +61,13 @@
     }
   }
 
-  function collectSecondaryTocEntries(tocNav, diagramHost, stageMap) {
+  function collectSecondaryTocEntries(tocNav) {
     const links = [...tocNav.querySelectorAll("a.md-nav__link[href]")];
     const entries = [];
     for (const link of links) {
       const hash = link.hash;
       if (!hash) continue;
-      const docY = getAnchorDocY(hash, diagramHost, stageMap);
+      const docY = getAnchorDocY(hash);
       if (docY === null) continue;
       entries.push({ link, hash, docY });
     }
@@ -213,11 +173,8 @@
     const tocNavs = getTocNavs();
     if (!tocNavs.length) return;
 
-    const diagramHost = getStageDiagramHost();
-    const stageMap = parseDiagramStageMap(diagramHost);
-
     tocNavs.forEach((tocNav) => {
-      const entries = collectSecondaryTocEntries(tocNav, diagramHost, stageMap);
+      const entries = collectSecondaryTocEntries(tocNav);
       const activeIndex = computeActiveIndex(entries);
       applyTocState(tocNav, entries, activeIndex, followScroll);
     });
@@ -252,21 +209,11 @@
   }
 
   function scrollToAnchor(hash, smooth = true, knownDocY = undefined) {
-    const diagramHost = getStageDiagramHost();
-    const stageMap = parseDiagramStageMap(diagramHost);
-    const docY = knownDocY !== undefined ? knownDocY : getAnchorDocY(hash, diagramHost, stageMap);
+    const docY = knownDocY !== undefined ? knownDocY : getAnchorDocY(hash);
     if (docY === null) return null;
 
     const targetTop = Math.max(0, docY - getTargetScrollMargin());
     window.scrollTo({ top: targetTop, behavior: smooth ? "smooth" : "auto" });
-
-    const id = decodeURIComponent(hash.replace(/^#/, ""));
-    const pm = id.match(/^path-stage-(\d+)$/);
-    if (pm && diagramHost) {
-      diagramHost.dispatchEvent(
-        new CustomEvent("cognishelf:mermaid-highlight", { detail: { stageIndex: parseInt(pm[1], 10) } })
-      );
-    }
     return targetTop;
   }
 
@@ -280,19 +227,6 @@
     arrivalTimer = setTimeout(() => {
       lockUntil = Math.min(lockUntil, performance.now() + 120);
     }, duration);
-  }
-
-  function watchDiagramHost() {
-    const host = getStageDiagramHost();
-    if (host === observedDiagram) return;
-    if (diagramObserver) {
-      diagramObserver.disconnect();
-      diagramObserver = null;
-    }
-    observedDiagram = host;
-    if (!host) return;
-    diagramObserver = new ResizeObserver(() => scheduleSync(false, true));
-    diagramObserver.observe(host);
   }
 
   function watchTocNavs() {
@@ -322,11 +256,6 @@
     clearTimeout(settleTimer);
     releaseLock();
     navStates.clear();
-    if (diagramObserver) {
-      diagramObserver.disconnect();
-      diagramObserver = null;
-    }
-    observedDiagram = null;
     if (tocObserver) {
       tocObserver.disconnect();
       tocObserver = null;
@@ -335,7 +264,6 @@
 
   function init() {
     cleanup();
-    watchDiagramHost();
     watchTocNavs();
 
     const controller = new AbortController();
@@ -360,7 +288,7 @@
         if (!hash) return;
         if (a.origin !== location.origin || a.pathname !== location.pathname) return;
 
-        const docY = getDocY(hash);
+        const docY = getAnchorDocY(hash);
         if (docY === null) return;
 
         e.preventDefault();
@@ -430,7 +358,7 @@
       () => {
         const hash = location.hash;
         if (hash) {
-          const docY = getDocY(hash);
+          const docY = getAnchorDocY(hash);
           if (docY !== null) {
             armAnchorLock(hash, Math.max(0, docY - getTargetScrollMargin()), true);
           }
@@ -440,18 +368,10 @@
       { signal }
     );
 
-    // 4. Mermaid 图渲染完成后刷新锚点与目录状态
+    // 4. Mermaid 图渲染完成后刷新目录位置状态
     document.addEventListener(
-      "cognishelf:mermaid-rendered",
+      "mermaid:rendered",
       () => {
-        watchDiagramHost();
-        const hash = location.hash;
-        if (/^#path-stage-\d+$/.test(hash)) {
-          requestAnimationFrame(() => {
-            const targetTop = scrollToAnchor(hash, false);
-            if (targetTop !== null) armAnchorLock(hash, targetTop, false);
-          });
-        }
         scheduleSync(false, true);
       },
       { signal }
@@ -459,8 +379,8 @@
 
     // 5. 首次进入页面带锚点时定位
     const initHash = location.hash;
-    if (initHash && !/^#path-stage-\d+$/.test(initHash)) {
-      const docY = getDocY(initHash);
+    if (initHash) {
+      const docY = getAnchorDocY(initHash);
       if (docY !== null) {
         requestAnimationFrame(() => {
           const targetTop = scrollToAnchor(initHash, false, docY);

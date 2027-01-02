@@ -1,23 +1,17 @@
 /**
- * Mermaid 统一样式表与培养方案卡片样式
- * ===================================
- * 集中管理 .mermaid 平铺容器、流程图主题变量（--fc-*，通过继承穿透 Shadow DOM 驱动明暗零重绘切换）、
- * 以及培养方案阶段导览与课程卡片样式。
- *
- * 注意：不修改 MkDocs Material 的全局主布局与左右侧边栏（.md-main__inner / .md-sidebar--*），
- * 所有样式严格限定在图表与 .plan-* 元素内部，避免覆盖全站正常侧边栏。
+ * Mermaid 统一样式表
+ * ===================
+ * 集中管理 .mermaid 平铺容器、流程图主题变量（--fc-*，通过继承穿透 Shadow DOM 驱动明暗零重绘切换）。
  */
 
 :root {
-  /* 流程图与课程卡片共享主题变量（浅色：清透柔和、低噪点） */
+  /* 流程图主题变量（浅色：清透柔和、低噪点） */
   --fc-surface: #ffffff;
   --fc-card: #ffffff;
   --fc-fg: #1e293b;
-  --fc-muted: #64748b;
   --fc-border: #e2e8f0;
   --fc-accent: #6d4ce6;
   --fc-line: #64748b;
-  --fc-arrow: #475569;
   --fc-pill-bg: #f8fafc;
   --fc-pill-bd: #cbd5e1;
   --fc-pill-fg: #334155;
@@ -28,7 +22,7 @@
   --fc-badge-mix: 10%;
   --fc-badge-bd: 22%;
 
-  /* 10 阶段柔和强调色（低饱和高辨识度） */
+  /* 多阶段流程图循环强调色（10 色） */
   --fc-1: #c2415d;
   --fc-2: #4f46e5;
   --fc-3: #1d6fa5;
@@ -42,15 +36,13 @@
 }
 
 [data-md-color-scheme="slate"] {
-  /* 流程图与课程卡片共享主题变量（深色：沉稳高对比） */
+  /* 流程图主题变量（深色：沉稳高对比） */
   --fc-surface: #131824;
   --fc-card: #1b2233;
   --fc-fg: #eef2fb;
-  --fc-muted: #94a3b8;
   --fc-border: rgba(148, 163, 184, 0.22);
   --fc-accent: #a78bfa;
   --fc-line: #94a3b8;
-  --fc-arrow: #cbd5e1;
   --fc-pill-bg: #1e2638;
   --fc-pill-bd: rgba(148, 163, 184, 0.35);
   --fc-pill-fg: #e2e8f0;
@@ -93,196 +85,11 @@
   margin: 0 auto;
 }
 
-/* 多阶段平铺学习路径图：适应正文栏宽度，无内嵌窗口与内部滚动条 */
+/* 多阶段平铺流程图：适应正文栏宽度，无内嵌窗口与内部滚动条 */
 .mermaid.mermaid-stage-grid {
   margin: 0.4rem 0 1.4rem;
 }
 
 .mermaid.mermaid-stage-grid > svg {
   width: auto;
-}
-
-/* ===== 培养方案页面排版（仅作用于正文内容元素，完全保留全局左右侧边栏） ===== */
-.md-content__inner:has(.plan-stage) > h1 {
-  font-size: 1.75rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  margin: 0.3rem 0 1.2rem;
-  padding-bottom: 0.65rem;
-  border-bottom: 1px solid var(--fc-border);
-  scroll-margin-top: 5.5rem;
-}
-
-.md-content__inner:has(.plan-stage) > h2 {
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--fc-fg);
-  margin: 1.4rem 0 0.85rem;
-  scroll-margin-top: 5.5rem;
-}
-
-/* ===== 培养方案：正文内隐藏的目录锚点（供右侧侧边栏子标题定位与滚动追踪，不占正文空间） ===== */
-.md-content__inner:has(.plan-stage) .plan-toc-anchor {
-  position: relative;
-  width: 1px;
-  height: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  font-size: 0;
-  line-height: 0;
-  pointer-events: none;
-  scroll-margin-top: 5.5rem;
-}
-
-/* ===== 培养方案：分阶段课程说明区 ===== */
-.plan-stage {
-  margin: 1.4rem 0 1.8rem;
-  padding: 0.25rem 0;
-  border-radius: 10px;
-  scroll-margin-top: 5.5rem;
-  transition: box-shadow .25s ease;
-}
-
-.plan-stage-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 12px;
-  padding-bottom: 0.6rem;
-  margin-bottom: 0.85rem;
-  border-bottom: 1px solid var(--fc-border);
-}
-
-.plan-stage-title {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.plan-stage-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 9px;
-  border-radius: 6px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  background: color-mix(in srgb, var(--s-accent) var(--fc-badge-mix), var(--fc-card));
-  border: 1px solid color-mix(in srgb, var(--s-accent) var(--fc-badge-bd), transparent);
-  color: var(--s-accent);
-  white-space: nowrap;
-}
-
-.md-content__inner .plan-stage-title .plan-stage-heading {
-  margin: 0;
-  font-size: 1.06rem;
-  font-weight: 600;
-  color: var(--fc-fg);
-  line-height: 1.4;
-}
-
-.plan-stage-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.78rem;
-  color: var(--fc-muted);
-}
-
-.plan-top-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--fc-muted) !important;
-  text-decoration: none !important;
-  padding: 2px 8px;
-  border-radius: 6px;
-  border: 1px solid var(--fc-border);
-  background: var(--fc-pill-bg);
-  font-size: 0.75rem;
-  transition: color .15s ease, border-color .15s ease;
-}
-
-.plan-top-link:hover {
-  color: var(--fc-fg) !important;
-  border-color: var(--fc-line);
-}
-
-.plan-course-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 11px;
-}
-
-@media screen and (max-width: 680px) {
-  .plan-course-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.plan-course-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 13px 15px;
-  border-radius: 10px;
-  background: var(--fc-card);
-  border: 1px solid var(--fc-border);
-  transition: border-color .15s ease, box-shadow .15s ease;
-}
-
-.plan-course-card:hover {
-  border-color: color-mix(in srgb, var(--s-accent) 42%, var(--fc-border));
-  box-shadow: 0 4px 14px -8px var(--fc-shadow);
-}
-
-.md-content__inner .plan-course-name {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin: 0 0 2px;
-  font-size: 0.96rem;
-  font-weight: 600;
-  color: var(--fc-fg);
-  line-height: 1.4;
-}
-
-.plan-course-name::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--s-accent);
-  flex-shrink: 0;
-}
-
-.plan-course-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-}
-
-.plan-tag {
-  flex-shrink: 0;
-  margin-top: 2px;
-  padding: 1px 6px;
-  border-radius: 4px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  line-height: 1.5;
-  background: color-mix(in srgb, var(--s-accent) 8%, var(--fc-pill-bg));
-  color: var(--s-accent);
-  border: 1px solid color-mix(in srgb, var(--s-accent) 20%, transparent);
-}
-
-.md-content__inner .plan-course-row p {
-  margin: 0;
-  font-size: 0.84rem;
-  line-height: 1.65;
-  color: var(--fc-fg);
-  opacity: 0.88;
 }
