@@ -495,6 +495,6 @@ dlclose(handle);                                /* 卸载共享库 */
 
 ## 课件 PDF
 
-<iframe src="https://cognishelf.naimore3.workers.dev/课程笔记/大二上/计算机系统基础/linking/11-13-linking.pdf" width="100%" height="800px" style="border: none;"></iframe>
+<iframe class="pdf-frame" src="https://cognishelf.naimore3.workers.dev/课程笔记/大二上/计算机系统基础/linking/11-13-linking.pdf"></iframe>
 
 [打开 PDF](https://cognishelf.naimore3.workers.dev/课程笔记/大二上/计算机系统基础/linking/11-13-linking.pdf)

@@ -461,6 +461,6 @@ $$
 
 ## 课件 PDF
 
-<iframe src="https://cognishelf.naimore3.workers.dev/课程笔记/大二上/计算机系统基础/bits_ints/02-bits-ints-part1.pdf" width="100%" height="800px" style="border: none;"></iframe>
+<iframe class="pdf-frame" src="https://cognishelf.naimore3.workers.dev/课程笔记/大二上/计算机系统基础/bits_ints/02-bits-ints-part1.pdf"></iframe>
 
 [打开 PDF](https://cognishelf.naimore3.workers.dev/课程笔记/大二上/计算机系统基础/bits_ints/02-bits-ints-part1.pdf)
