@@ -1,277 +1,451 @@
 /**
- * Mermaid 统一样式表
- * ===================
- * 集中管理 .mermaid 容器、流程图主题变量（--fc-*，穿透 Shadow DOM 实现明暗零重绘切换）、
- * 交互视口卡片与原生 <dialog> 全屏灯箱样式。
+ * Mermaid 统一样式表与培养方案卡片样式
+ * ===================================
+ * 集中管理 .mermaid 平铺容器、流程图主题变量（--fc-*，穿透 Shadow DOM 与内联 SVG 实现明暗零重绘切换）、
+ * 多阶段学习路径图卡片样式，以及培养方案阶段导览与课程卡片样式。
+ *
+ * 注意：不修改 MkDocs Material 的全局主布局与左右侧边栏（.md-main__inner / .md-sidebar--*），
+ * 所有样式严格限定在图表与 .plan-* 元素内部，避免覆盖全站正常侧边栏。
  */
 
 :root {
-  /* 流程图主题变量（浅色） */
+  /* 流程图与课程卡片共享主题变量（浅色：清透柔和、低噪点） */
   --fc-surface: #ffffff;
   --fc-card: #ffffff;
-  --fc-fg: #1f2430;
-  --fc-accent: #7c3aed;
-  --fc-line: #7c7396;
-  --fc-arrow: #746a94;
-  --fc-pill-bg: #f6f4fb;
-  --fc-pill-bd: #d6cdea;
-  --fc-pill-fg: #352b52;
-  --fc-shadow: rgba(24, 18, 42, 0.06);
-  --fc-cluster-mix: 6%;
-  --fc-cluster-bd: 28%;
-  --fc-node-bd: 50%;
-  --fc-badge-mix: 12%;
-  --fc-badge-bd: 32%;
+  --fc-fg: #1e293b;
+  --fc-muted: #64748b;
+  --fc-border: #e2e8f0;
+  --fc-accent: #6d4ce6;
+  --fc-line: #64748b;
+  --fc-arrow: #475569;
+  --fc-pill-bg: #f8fafc;
+  --fc-pill-bd: #cbd5e1;
+  --fc-pill-fg: #334155;
+  --fc-shadow: rgba(15, 23, 42, 0.04);
+  --fc-cluster-mix: 3.5%;
+  --fc-cluster-bd: 22%;
+  --fc-node-bd: 26%;
+  --fc-badge-mix: 10%;
+  --fc-badge-bd: 22%;
 
-  /* 10 阶段强调色（通用循环） */
-  --fc-1: #d6336c;  --fc-1-rgb: 214, 51, 108;
+  /* 10 阶段柔和强调色（低饱和高辨识度） */
+  --fc-1: #c2415d;  --fc-1-rgb: 194, 65, 93;
   --fc-2: #4f46e5;  --fc-2-rgb: 79, 70, 229;
-  --fc-3: #1971c2;  --fc-3-rgb: 25, 113, 194;
-  --fc-4: #0d9488;  --fc-4-rgb: 13, 148, 136;
-  --fc-5: #d97706;  --fc-5-rgb: 217, 119, 6;
-  --fc-6: #7c3aed;  --fc-6-rgb: 124, 58, 237;
-  --fc-7: #059669;  --fc-7-rgb: 5, 150, 105;
-  --fc-8: #0284c7;  --fc-8-rgb: 2, 132, 199;
-  --fc-9: #9333ea;  --fc-9-rgb: 147, 51, 234;
-  --fc-10: #db2777; --fc-10-rgb: 219, 39, 119;
-
-  /* 交互视图与灯箱共享变量（浅色） */
-  --mv-accent: var(--md-accent-fg-color, #673ab7);
-  --mv-accent-soft: color-mix(in srgb, var(--mv-accent) 11%, transparent);
-  --mv-border: color-mix(in srgb, var(--md-default-fg-color, #1f2430) 12%, transparent);
-  --mv-border-strong: color-mix(in srgb, var(--mv-accent) 38%, transparent);
-  --mv-surface: color-mix(in srgb, var(--md-default-bg-color, #ffffff) 97%, var(--mv-accent) 3%);
-  --mv-canvas: color-mix(in srgb, var(--md-default-bg-color, #ffffff) 99%, var(--mv-accent) 1%);
-  --mv-dot: color-mix(in srgb, var(--md-default-fg-color, #1f2430) 12%, transparent);
-  --mv-shadow: 0 8px 26px -14px rgba(24, 18, 42, 0.16);
-  --mv-btn-bg: #ffffff;
-  --mv-btn-fg: #1f2430;
-  --mv-tip: #64748b;
+  --fc-3: #1d6fa5;  --fc-3-rgb: 29, 111, 165;
+  --fc-4: #0f8a7e;  --fc-4-rgb: 15, 138, 126;
+  --fc-5: #c27316;  --fc-5-rgb: 194, 115, 22;
+  --fc-6: #6d4ce6;  --fc-6-rgb: 109, 76, 230;
+  --fc-7: #15865e;  --fc-7-rgb: 21, 134, 94;
+  --fc-8: #1b7fa8;  --fc-8-rgb: 27, 127, 168;
+  --fc-9: #8642c4;  --fc-9-rgb: 134, 66, 196;
+  --fc-10: #be346d; --fc-10-rgb: 190, 52, 109;
 }
 
 [data-md-color-scheme="slate"] {
-  /* 流程图主题变量（深色：更高对比度与清晰层次） */
+  /* 流程图与课程卡片共享主题变量（深色：沉稳高对比） */
   --fc-surface: #131824;
-  --fc-card: #1e2436;
-  --fc-fg: #f1f5ff;
+  --fc-card: #1b2233;
+  --fc-fg: #eef2fb;
+  --fc-muted: #94a3b8;
+  --fc-border: rgba(148, 163, 184, 0.22);
   --fc-accent: #a78bfa;
   --fc-line: #94a3b8;
-  --fc-arrow: #c2cfe6;
-  --fc-pill-bg: #1f2638;
-  --fc-pill-bd: rgba(165, 180, 212, 0.48);
-  --fc-pill-fg: #f1f5ff;
-  --fc-shadow: rgba(0, 0, 0, 0.45);
-  --fc-cluster-mix: 10%;
-  --fc-cluster-bd: 38%;
-  --fc-node-bd: 66%;
-  --fc-badge-mix: 18%;
-  --fc-badge-bd: 48%;
+  --fc-arrow: #cbd5e1;
+  --fc-pill-bg: #1e2638;
+  --fc-pill-bd: rgba(148, 163, 184, 0.35);
+  --fc-pill-fg: #e2e8f0;
+  --fc-shadow: rgba(0, 0, 0, 0.28);
+  --fc-cluster-mix: 7%;
+  --fc-cluster-bd: 30%;
+  --fc-node-bd: 38%;
+  --fc-badge-mix: 16%;
+  --fc-badge-bd: 34%;
 
-  --fc-1: #f06595;  --fc-1-rgb: 240, 101, 149;
-  --fc-2: #818cf8;  --fc-2-rgb: 129, 140, 248;
-  --fc-3: #4dabf7;  --fc-3-rgb: 77, 171, 247;
-  --fc-4: #2dd4bf;  --fc-4-rgb: 45, 212, 191;
-  --fc-5: #fbbf24;  --fc-5-rgb: 251, 191, 36;
-  --fc-6: #a78bfa;  --fc-6-rgb: 167, 139, 250;
-  --fc-7: #34d399;  --fc-7-rgb: 52, 211, 153;
-  --fc-8: #38bdf8;  --fc-8-rgb: 56, 189, 248;
-  --fc-9: #c084fc;  --fc-9-rgb: 192, 132, 252;
-  --fc-10: #f472b6; --fc-10-rgb: 244, 114, 182;
-
-  /* 交互视图与灯箱共享变量（深色） */
-  --mv-accent: var(--md-accent-fg-color, #f06292);
-  --mv-accent-soft: color-mix(in srgb, var(--mv-accent) 16%, transparent);
-  --mv-border: rgba(255, 255, 255, 0.12);
-  --mv-border-strong: color-mix(in srgb, var(--mv-accent) 45%, transparent);
-  --mv-surface: #171b26;
-  --mv-canvas: #11151f;
-  --mv-dot: rgba(165, 180, 220, 0.13);
-  --mv-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
-  --mv-btn-bg: #1f2536;
-  --mv-btn-fg: #eef2fb;
-  --mv-tip: #98a3ba;
+  --fc-1: #f2849e;  --fc-1-rgb: 242, 132, 158;
+  --fc-2: #8b95fa;  --fc-2-rgb: 139, 149, 250;
+  --fc-3: #52aef0;  --fc-3-rgb: 82, 174, 240;
+  --fc-4: #34c9ba;  --fc-4-rgb: 52, 201, 186;
+  --fc-5: #ebb04a;  --fc-5-rgb: 235, 176, 74;
+  --fc-6: #ab91fb;  --fc-6-rgb: 171, 145, 251;
+  --fc-7: #3cc98a;  --fc-7-rgb: 60, 201, 138;
+  --fc-8: #4ec0e8;  --fc-8-rgb: 78, 192, 232;
+  --fc-9: #c48cf2;  --fc-9-rgb: 196, 140, 242;
+  --fc-10: #f082b4; --fc-10-rgb: 240, 130, 180;
 }
 
+/* 取消内嵌窗口与内部滚动区域，让所有 Mermaid 图表直接在正文栏内自然平铺展开 */
 .mermaid {
+  display: block;
+  width: 100%;
   max-width: 100%;
-  overflow-x: auto;
+  margin: 0.6rem 0 1.4rem;
+  overflow: visible;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.mermaid > svg {
+  display: block;
+  overflow: visible;
+  max-width: 100%;
+  height: auto;
   margin: 0 auto;
 }
 
-/* 通用按钮（工具栏与灯箱共用） */
-.mv-btn {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--mv-border);
-  border-radius: 8px;
-  background: var(--mv-btn-bg);
-  color: var(--mv-btn-fg);
-  font-family: inherit;
-  font-size: 0.72rem;
-  font-weight: 600;
-  line-height: 1;
-  cursor: pointer;
-  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
-}
-.mv-btn:hover {
-  border-color: var(--mv-border-strong);
-  background: var(--mv-accent-soft);
-  color: var(--mv-accent);
-}
-.mv-btn--primary {
-  background: var(--mv-accent-soft);
-  border-color: var(--mv-border-strong);
-  color: var(--mv-accent);
-}
-.mv-btn--primary:hover {
-  background: var(--mv-accent);
-  border-color: var(--mv-accent);
-  color: #ffffff;
+/* 多阶段平铺学习路径图：适应正文栏宽度，无内嵌窗口与内部滚动条 */
+.mermaid.mermaid-stage-grid {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 0.4rem 0 1.4rem;
+  overflow: visible;
 }
 
-/* 内嵌视口卡片与灯箱公共骨架 */
-.mermaid-viewer {
-  margin: 1.2rem 0 1.6rem;
-  scroll-margin-top: 5rem;
-  border: 1px solid var(--mv-border);
-  border-radius: 16px;
-  background: var(--mv-surface);
-  box-shadow: var(--mv-shadow);
-  overflow: hidden;
+.mermaid.mermaid-stage-grid > svg {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  margin: 0 auto;
+  overflow: visible;
 }
-.mermaid-viewer__bar,
-.mv-dialog__head {
+
+/* ===== 培养方案页面排版（仅作用于正文内容元素，完全保留全局左右侧边栏） ===== */
+.md-content__inner:has(.plan-stage) > h1 {
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0.3rem 0 1.2rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--fc-border);
+  scroll-margin-top: 5.5rem;
+}
+
+.md-content__inner:has(.plan-stage) > h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--fc-fg);
+  margin: 1.4rem 0 0.85rem;
+  scroll-margin-top: 5.5rem;
+}
+
+/* ===== 培养方案：正文内隐藏的目录锚点（供右侧侧边栏子标题定位与滚动追踪，不占正文空间） ===== */
+.md-content__inner:has(.plan-stage) .plan-toc-anchor {
+  position: relative;
+  width: 1px;
+  height: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  pointer-events: none;
+  scroll-margin-top: 5.5rem;
+}
+
+/* ===== 培养方案：分阶段课程说明区 ===== */
+.plan-stage {
+  margin: 1.4rem 0 1.8rem;
+  padding: 0.25rem 0;
+  border-radius: 10px;
+  scroll-margin-top: 5.5rem;
+  transition: box-shadow .25s ease;
+}
+
+@keyframes planTargetPulse {
+  0% {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--s-accent) 52%, transparent);
+    background: color-mix(in srgb, var(--s-accent) 6%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+    background: transparent;
+  }
+}
+
+.plan-stage.is-target-pulse {
+  animation: planTargetPulse 1.4s ease-out;
+}
+
+.plan-stage-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--mv-border);
-  background: color-mix(in srgb, var(--mv-surface) 92%, var(--mv-accent) 8%);
+  gap: 6px 12px;
+  padding-bottom: 0.6rem;
+  margin-bottom: 0.85rem;
+  border-bottom: 1px solid var(--fc-border);
 }
-.mermaid-viewer__title {
+
+.plan-stage-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.plan-stage-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--s-accent) var(--fc-badge-mix), var(--fc-card));
+  border: 1px solid color-mix(in srgb, var(--s-accent) var(--fc-badge-bd), transparent);
+  color: var(--s-accent);
+  white-space: nowrap;
+}
+
+.md-content__inner .plan-stage-title .plan-stage-heading {
+  margin: 0 !important;
+  font-size: 1.06rem !important;
+  font-weight: 600 !important;
+  color: var(--fc-fg) !important;
+  line-height: 1.4 !important;
+}
+
+.plan-stage-meta {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--mv-btn-fg);
+  color: var(--fc-muted);
 }
-.mermaid-viewer__title i {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #e91e63, #7c3aed);
-  box-shadow: 0 0 0 3px var(--mv-accent-soft);
-}
-.mermaid-viewer__acts,
-.mv-dialog__acts {
+
+.plan-top-link {
   display: inline-flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  color: var(--fc-muted) !important;
+  text-decoration: none !important;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--fc-border);
+  background: var(--fc-pill-bg);
+  font-size: 0.75rem;
+  transition: color .15s ease, border-color .15s ease;
 }
-.mermaid-viewer__vp,
-.mv-dialog__stage {
-  position: relative;
-  background-color: var(--mv-canvas);
-  background-image: radial-gradient(var(--mv-dot) 1.2px, transparent 1.2px);
-  background-size: 20px 20px;
-}
-.mermaid-viewer__vp {
-  overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--mv-border-strong) transparent;
-}
-.mermaid-viewer--tall .mermaid-viewer__vp { max-height: 640px; }
-.mermaid-viewer--tall.is-expanded .mermaid-viewer__vp { max-height: none; }
-.mermaid-viewer__canvas { padding: 16px 14px 20px; }
 
-/* SVG 自适应铺满 */
-.mermaid-viewer__canvas .mermaid,
-.mv-dialog__canvas { overflow: visible; }
-.mermaid-viewer__canvas svg,
-.mv-dialog__canvas svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-width: none;
-  overflow: visible;
+.plan-top-link:hover {
+  color: var(--fc-fg) !important;
+  border-color: var(--fc-line);
 }
-.mv-dialog__canvas svg { height: 100%; }
 
-/* 原生 <dialog> 全屏灯箱 */
-.mv-dialog {
-  position: fixed;
-  inset: 0;
-  width: min(1380px, 96vw);
-  height: min(920px, 92vh);
-  max-width: none;
-  max-height: none;
-  margin: auto;
-  padding: 0;
-  border-radius: 18px;
-  border: 1px solid var(--mv-border);
-  background: var(--mv-surface);
-  color: var(--mv-btn-fg);
-  box-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.42);
-  overflow: hidden;
+.plan-course-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
 }
-.mv-dialog[open] { display: flex; flex-direction: column; }
-.mv-dialog::backdrop {
-  background: rgba(15, 12, 28, 0.64);
-  backdrop-filter: blur(6px);
+
+@media screen and (max-width: 680px) {
+  .plan-course-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
-.mv-dialog__head { padding: 12px 18px; }
-.mv-dialog__head strong { font-size: 0.94rem; }
-.mv-dialog__tip { font-size: 0.72rem; color: var(--mv-tip); margin-right: auto; }
-.mv-scale { min-width: 46px; font-variant-numeric: tabular-nums; }
-.mv-dialog__stages {
+
+.plan-course-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 15px;
+  border-radius: 10px;
+  background: var(--fc-card);
+  border: 1px solid var(--fc-border);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.plan-course-card:hover {
+  border-color: color-mix(in srgb, var(--s-accent) 42%, var(--fc-border));
+  box-shadow: 0 4px 14px -8px var(--fc-shadow);
+}
+
+.md-content__inner .plan-course-name {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 18px;
-  border-bottom: 1px solid var(--mv-border);
-  overflow-x: auto;
-  background: var(--mv-surface);
+  gap: 7px;
+  margin: 0 0 2px !important;
+  font-size: 0.96rem !important;
+  font-weight: 600 !important;
+  color: var(--fc-fg) !important;
+  line-height: 1.4 !important;
 }
-.mv-chip {
-  appearance: none;
-  flex-shrink: 0;
-  padding: 4px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--mv-border);
-  background: transparent;
-  color: var(--mv-tip);
-  font-family: inherit;
-  font-size: 0.74rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
-}
-.mv-chip:hover {
-  border-color: var(--mv-border-strong);
-  color: var(--mv-accent);
-  background: var(--mv-accent-soft);
-}
-.mv-chip.is-active {
-  background: var(--mv-accent);
-  border-color: var(--mv-accent);
-  color: #ffffff;
-}
-[data-md-color-scheme="slate"] .mv-chip.is-active { color: #11141e; }
-.mv-dialog__stage { flex: 1; overflow: hidden; cursor: grab; touch-action: none; }
-.mv-dialog__stage.is-dragging { cursor: grabbing; user-select: none; }
-.mv-dialog__canvas { position: absolute; top: 0; left: 0; transform-origin: 0 0; will-change: transform; }
 
-@media screen and (max-width: 768px) {
-  .mermaid-viewer--tall .mermaid-viewer__vp { max-height: 460px; }
-  .mv-dialog { width: 100vw; height: 96vh; border-radius: 12px; }
-  .mv-dialog__head, .mv-dialog__stages { padding: 10px 12px; }
+.plan-course-name::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--s-accent);
+  flex-shrink: 0;
+}
+
+.plan-course-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.plan-tag {
+  flex-shrink: 0;
+  margin-top: 2px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.5;
+  background: color-mix(in srgb, var(--s-accent) 8%, var(--fc-pill-bg));
+  color: var(--s-accent);
+  border: 1px solid color-mix(in srgb, var(--s-accent) 20%, transparent);
+}
+
+.md-content__inner .plan-course-row p {
+  margin: 0 !important;
+  font-size: 0.84rem !important;
+  line-height: 1.65 !important;
+  color: var(--fc-fg) !important;
+  opacity: 0.88;
+}
+
+/* ===== 平铺学习路径图 SVG 内部样式（穿透 Shadow DOM，由 --fc-* 驱动明暗切换） ===== */
+.fc-stage,
+.fc-node {
+  --s-accent: var(--fc-accent);
+  --s-rgb: 109, 76, 230;
+}
+
+.fc-stage-rect {
+  fill: color-mix(in srgb, var(--s-accent) var(--fc-cluster-mix), var(--fc-surface));
+  stroke: color-mix(in srgb, var(--s-accent) var(--fc-cluster-bd), transparent);
+  stroke-width: 1px;
+  transition: stroke .25s ease, stroke-width .25s ease;
+}
+
+@keyframes fcStagePulse {
+  0% {
+    stroke: var(--s-accent);
+    stroke-width: 2.4px;
+  }
+  70% {
+    stroke: var(--s-accent);
+    stroke-width: 1.8px;
+  }
+  100% {
+    stroke: color-mix(in srgb, var(--s-accent) var(--fc-cluster-bd), transparent);
+    stroke-width: 1px;
+  }
+}
+
+.fc-stage.is-target-pulse .fc-stage-rect {
+  animation: fcStagePulse 1.4s ease-out;
+}
+
+.fc-stage-divider {
+  stroke: color-mix(in srgb, var(--s-accent) 16%, transparent);
+  stroke-width: 1px;
+}
+
+.fc-stage-badge {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--s-accent) var(--fc-badge-mix), var(--fc-card));
+  border: 1px solid color-mix(in srgb, var(--s-accent) var(--fc-badge-bd), transparent);
+  color: var(--s-accent);
+  font-weight: 600;
+  box-sizing: border-box;
+}
+
+.fc-stage-title-text {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  white-space: nowrap;
+  color: var(--fc-fg);
+  font-weight: 600;
+  box-sizing: border-box;
+}
+
+.fc-edge-in {
+  fill: none;
+  stroke: var(--s-accent);
+  stroke-width: 1.75px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.92;
+}
+
+.fc-edge-cross {
+  fill: none;
+  stroke: var(--fc-line);
+  stroke-width: 1.55px;
+  stroke-dasharray: 4.5 3;
+  stroke-linecap: round;
+  opacity: 0.92;
+}
+
+.fc-node-rect {
+  fill: var(--fc-card);
+  stroke: color-mix(in srgb, var(--s-accent) var(--fc-node-bd), var(--fc-border));
+  stroke-width: 1px;
+  transition: fill .15s ease, stroke .15s ease;
+}
+
+.fc-node:hover .fc-node-rect {
+  fill: color-mix(in srgb, var(--s-accent) 7%, var(--fc-card));
+  stroke: var(--s-accent);
+  stroke-width: 1.5px;
+}
+
+.fc-node-label {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--fc-fg);
+  box-sizing: border-box;
+}
+
+.fc-node-label span {
+  display: block;
+  white-space: nowrap;
+}
+
+.fc-el-cross,
+.fc-el-in {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+  border-radius: 5px;
+  padding: 0 4px;
+  box-sizing: border-box;
+}
+
+.fc-el-cross {
+  background: var(--fc-pill-bg);
+  border: 1px solid var(--fc-pill-bd);
+  color: var(--fc-pill-fg);
+}
+
+.fc-el-in {
+  background: color-mix(in srgb, var(--s-accent) var(--fc-badge-mix), var(--fc-card));
+  border: 1px solid color-mix(in srgb, var(--s-accent) 45%, transparent);
+  color: var(--s-accent);
 }

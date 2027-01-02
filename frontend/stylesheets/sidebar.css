@@ -1,0 +1,87 @@
+/**
+ * 全局侧边栏统一样式表
+ * ====================
+ * 全站左侧导航栏（.md-sidebar--primary）与右侧目录栏（.md-sidebar--secondary）共用一套样式：
+ *   1. 浅色模式（default）与深色模式（slate）下，当前激活项（左侧当前页 / 右侧当前阅读目录）统一显示亮樱花色；
+ *   2. 非激活项悬停/点击聚焦时仅给柔和底色提示，不再出现紫色，也不与当前激活的亮樱花色混淆；
+ *   3. 鼠标点击侧边栏链接后立即清除焦点样式，避免旧项高亮残留。
+ */
+
+:root,
+[data-md-color-scheme="default"] {
+  --sb-active-color: #e92063;
+  --sb-hover-bg: rgba(233, 32, 99, 0.08);
+  --sb-hover-color: var(--md-default-fg-color);
+  --sb-passed-color: var(--md-default-fg-color--light);
+}
+
+[data-md-color-scheme="slate"] {
+  --sb-active-color: #f26d98;
+  --sb-hover-bg: rgba(242, 109, 152, 0.13);
+  --sb-hover-color: var(--md-default-fg-color);
+  --sb-passed-color: var(--md-default-fg-color--light);
+}
+
+/* 左右侧边栏链接基础过渡 */
+.md-sidebar .md-nav__link {
+  border-radius: 4px;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+/* 已滚动经过的目录项：柔和置灰，不抢占当前激活的亮樱花色 */
+.md-sidebar .md-nav__link--passed:not(.md-nav__link--active),
+.md-sidebar .md-nav__link--passed:not(.md-nav__link--active) code {
+  color: var(--sb-passed-color);
+}
+
+/* 非激活项悬停：柔和底色提示，不覆盖成与激活项相同的亮粉色，也绝不出现紫色 */
+.md-sidebar .md-nav__link[href]:not(.md-nav__link--active):not(.md-nav__item--active > .md-nav__link):hover,
+.md-sidebar .md-nav__link[for]:not(.md-nav__link--active):hover {
+  color: var(--sb-hover-color);
+  background-color: var(--sb-hover-bg);
+}
+
+/* 非激活项鼠标点击聚焦或按下时：不残留紫色或亮粉色焦点样式 */
+.md-sidebar .md-nav__link[href]:not(.md-nav__link--active):not(.md-nav__item--active > .md-nav__link):focus:not(:focus-visible),
+.md-sidebar .md-nav__link[href]:not(.md-nav__link--active):not(.md-nav__item--active > .md-nav__link):active,
+.md-sidebar .md-nav__link[for]:not(.md-nav__link--active):focus:not(:focus-visible) {
+  color: inherit;
+  background-color: transparent;
+  outline: none;
+}
+
+/* 当前激活项（左侧当前页 / 右侧当前阅读目录）：浅/深色模式统一亮樱花色，悬停与点击聚焦保持不变 */
+.md-sidebar .md-nav__item .md-nav__link--active,
+.md-sidebar .md-nav__item .md-nav__link--active code,
+.md-sidebar .md-nav__item .md-nav__link--active[href]:hover,
+.md-sidebar .md-nav__item .md-nav__link--active[href]:focus,
+.md-sidebar .md-nav__item .md-nav__link--active[href]:active,
+.md-sidebar .md-nav--primary .md-nav__item--active > .md-nav__link,
+.md-sidebar .md-nav--primary .md-nav__item--active > .md-nav__link:hover,
+.md-sidebar .md-nav--primary .md-nav__item--active > .md-nav__link:focus,
+.md-sidebar .md-nav--primary .md-nav__item--active > .md-nav__link:active {
+  color: var(--sb-active-color);
+  background-color: transparent;
+}
+
+.md-sidebar .md-sidebar--secondary .md-nav--secondary .md-nav__item .md-nav__link--active {
+  font-weight: 600;
+}
+
+/* 仅键盘 Tab 导航（:focus-visible）显示清晰樱花色轮廓 */
+.md-sidebar .md-nav__link[href]:focus-visible {
+  outline: 2px solid var(--sb-active-color);
+  outline-offset: 2px;
+}
+
+/* 右侧目录当前激活项轻量樱花色底衬，提升单激活项辨识度（左右两栏统一视觉语言） */
+.md-sidebar--secondary .md-nav--secondary .md-nav__item .md-nav__link--active {
+  background-color: color-mix(in srgb, var(--sb-active-color) 9%, transparent);
+  padding-left: 0.35rem;
+  margin-left: -0.35rem;
+}
+
+/* 侧边栏滚动条滑块与全站樱花色高亮保持一致 */
+.md-sidebar__scrollwrap::-webkit-scrollbar-thumb {
+  background-color: var(--sb-active-color);
+}

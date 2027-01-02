@@ -21,7 +21,7 @@ theme:
   palette:
   # Palette toggle for automatic mode
     - media: "(prefers-color-scheme)"
-      accent: deep-purple # 链接等可交互元件的高亮色
+      accent: pink # 链接等可交互元件的高亮色（樱花粉）
       toggle:
         icon: material/brightness-auto
         name: Switch to light mode
@@ -30,7 +30,7 @@ theme:
     - media: "(prefers-color-scheme: light)"
       scheme: default
       primary: pink # 上方的（樱花粉）
-      accent: deep-purple # 链接等可交互元件的高亮色
+      accent: pink # 链接等可交互元件的高亮色（樱花粉）
       toggle:
         icon: material/brightness-7
         name: Switch to dark mode
@@ -359,11 +359,13 @@ markdown_extensions:
 extra_javascript:
   - javascripts/homepage/homepage-lifecycle.js # 主页 3D 画布生命周期（instant navigation 下按需绑定/停机）
   - javascripts/homepage/gallery.js # 主页图片自动轮播（家乡、日常两节共用，instant navigation 下随 document$ 装配）
-  - javascripts/mermaid.mjs     # Mermaid 统一加载器（含 mindmap 与流程图美化及全屏交互视图）
+  - javascripts/sidebar.js      # 全局侧边栏导航与滚动高亮统一管理
+  - javascripts/mermaid.mjs     # Mermaid 统一加载器（含 mindmap 配色与多阶段学习路径整行卡片渲染）
   - javascripts/mathjax.js         # MathJax 数学公式配置
   - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
 
 extra_css:
   - stylesheets/extra.css
-  - stylesheets/mermaid.css    # Mermaid 容器、流程图主题变量与全屏灯箱样式
+  - stylesheets/sidebar.css     # 全局侧边栏统一样式（浅/深色统一樱花色高亮）
+  - stylesheets/mermaid.css     # Mermaid 容器、流程图主题变量与培养方案卡片样式（不涉及侧边栏）
   - stylesheets/homepage/canvas.css  # 主页左右分栏 + 左侧 sticky 画布（仅主页结构命中）
